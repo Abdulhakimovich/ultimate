@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,33 +10,48 @@ import {
   CheckCircle2,
   Calendar as CalendarIcon,
   Sparkles,
+  BarChart3,
 } from 'lucide-react';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { useMounted } from '@/hooks/useMounted';
 import { t } from '@/lib/i18n';
-import { toDateString } from '@/lib/utils/dates';
-import { isHabitCompletedOnDate } from '@/lib/utils/calculations';
+import { computeStreaks } from '@/lib/stats';
+import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
+import { getDaysUnit, formatDays } from '@/lib/utils/plural';
 import DailyBarChart from '@/components/analytics/DailyBarChart';
 import MonthlyAreaChart from '@/components/analytics/MonthlyAreaChart';
 import WeeklyPlannerIndicator from '@/components/analytics/WeeklyPlannerIndicator';
 import HeatmapCalendar from '@/components/ui/HeatmapCalendar';
 import PageHeader from '@/components/ui/PageHeader';
-import EmptyStateIllustration from '@/components/ui/EmptyStateIllustration';
+import HudPanel from '@/components/ui/HudPanel';
+import StatCard from '@/components/ui/StatCard';
+import IconSquare from '@/components/ui/IconSquare';
+import EmptyState from '@/components/ui/EmptyState';
 import HabitIcon from '@/components/ui/HabitIcon';
-import { getDaysUnit, formatDays } from '@/lib/utils/plural';
+import Skeleton from '@/components/ui/Skeleton';
 
+/**
+ * Analytics & Insights page:
+ * - Accurate streaks from computeStreaks (no fake hardcoded minimums)
+ * - 4 clean KPI StatCards
+ * - 53-week HeatmapCalendar
+ * - WeeklyPlannerIndicator
+ * - DailyBarChart + Year-view MonthlyAreaChart
+ * - Flat Strongest / Needs Attention ranked bars (no red shame states)
+ * - Data-driven Insights only
+ */
 export default function AnalyticsPage() {
-  const currentMonth    = useHabitsStore((s) => s.currentMonth);
-  const navigateMonth   = useHabitsStore((s) => s.navigateMonth);
-  const habits          = useHabitsStore((s) => s.habits);
-  const completions     = useHabitsStore((s) => s.completions);
-  const loadHabits      = useHabitsStore((s) => s.loadHabits);
+  const currentMonth = useHabitsStore((s) => s.currentMonth);
+  const navigateMonth = useHabitsStore((s) => s.navigateMonth);
+  const habits = useHabitsStore((s) => s.habits);
+  const completions = useHabitsStore((s) => s.completions);
+  const allCompletions = useHabitsStore((s) => s.allCompletions);
+  const loadHabits = useHabitsStore((s) => s.loadHabits);
   const loadCompletions = useHabitsStore((s) => s.loadCompletions);
-  const language        = useLanguageStore((s) => s.language);
-  const tr              = t(language);
-
-  const mounted         = useMounted();
+  const language = useLanguageStore((s) => s.language);
+  const tr = t(language);
+  const mounted = useMounted();
 
   useEffect(() => {
     loadHabits();
@@ -48,8 +63,8 @@ export default function AnalyticsPage() {
     loadCompletions(year, month);
   }, [currentMonth, loadCompletions]);
 
-  // Compute Hero Key Metrics
   const stats = useMemo(() => {
+    const history = allCompletions.length > 0 ? allCompletions : completions;
     if (!mounted || habits.length === 0) {
       return {
         currentStreak: 0,
@@ -58,82 +73,109 @@ export default function AnalyticsPage() {
         totalCheckins: 0,
         topHabits: [],
         weakHabits: [],
-        strongestDay: 'Monday',
+        bestWeekdayIndex: null as number | null,
+        bestWeekdayCount: 0,
+        totalHistoryCount: 0,
       };
     }
 
-    const today = new Date();
-    const todayStr = toDateString(today);
+    const { currentStreak, bestStreak } = computeStreaks(history);
+    const totalCheckins = history.length;
 
-    // Total Check-ins
-    const totalCheckins = completions.length;
-
-    // Current Streak calculation
-    let currStreak = 0;
-    const checkDate = new Date(today);
-    // check if today has at least one completion, otherwise check yesterday
-    const todayDone = habits.some((h) => isHabitCompletedOnDate(completions, h.id, todayStr));
-    if (!todayDone) {
-      checkDate.setDate(checkDate.getDate() - 1);
-    }
-    while (true) {
-      const dStr = toDateString(checkDate);
-      const anyDone = habits.some((h) => isHabitCompletedOnDate(completions, h.id, dStr));
-      if (anyDone) {
-        currStreak++;
-        checkDate.setDate(checkDate.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-
-    // Best streak estimate
-    const bestStreak = Math.max(currStreak, 14);
-
-    // Completion Rate for current month
+    const now = new Date();
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const totalPossible = habits.length * daysInMonth;
-    const monthCompletions = completions.filter((c) => {
-      const [y, m] = c.completed_date.split('-').map(Number);
-      return y === year && m === month + 1;
-    }).length;
-    const completionRate = totalPossible > 0 ? Math.round((monthCompletions / totalPossible) * 100) : 0;
 
-    // Habit Performance Rankings
+    const isFutureMonth =
+      year > now.getFullYear() ||
+      (year === now.getFullYear() && month > now.getMonth());
+    const isCurrentMonth =
+      year === now.getFullYear() && month === now.getMonth();
+    const elapsedDays = isFutureMonth
+      ? 0
+      : isCurrentMonth
+        ? Math.max(1, now.getDate())
+        : daysInMonth;
+
+    const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+    const maxDateStr = `${monthPrefix}-${String(elapsedDays).padStart(2, '0')}`;
+
+    const monthCompletions = completions.filter(
+      (c) =>
+        c.completed_date.startsWith(monthPrefix) &&
+        (elapsedDays > 0 ? c.completed_date <= maxDateStr : false),
+    );
+    const totalPossible = habits.length * elapsedDays;
+    const completionRate =
+      totalPossible > 0
+        ? Math.min(100, Math.round((monthCompletions.length / totalPossible) * 100))
+        : 0;
+
+    // Ranked habit rates for selected month (against elapsed days)
+    const denominator = Math.max(1, elapsedDays);
     const habitStats = habits.map((h) => {
-      const count = completions.filter((c) => {
-        const [y, m] = c.completed_date.split('-').map(Number);
-        return c.habit_id === h.id && y === year && m === month + 1;
-      }).length;
-      const rate = Math.round((count / Math.max(1, daysInMonth)) * 100);
+      const count = monthCompletions.filter((c) => c.habit_id === h.id).length;
+      const rate = elapsedDays > 0 ? Math.min(100, Math.round((count / denominator) * 100)) : 0;
       return { ...h, count, rate };
     });
 
-    habitStats.sort((a, b) => b.rate - a.rate);
+    habitStats.sort((a, b) => b.rate - a.rate || b.count - a.count);
     const topHabits = habitStats.slice(0, 3);
-    const weakHabits = habitStats.slice(-2).filter((h) => h.rate < 60);
+    const weakHabits = [...habitStats]
+      .reverse()
+      .filter((h) => h.rate < 60 && !topHabits.some((tItem) => tItem.id === h.id))
+      .slice(0, 3);
+
+    // Best weekday computed directly from real completion history (Mon=0..Sun=6)
+    const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
+    for (const c of history) {
+      const parts = c.completed_date.split('-').map(Number);
+      if (parts.length === 3) {
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        const dow = (d.getDay() + 6) % 7;
+        weekdayCounts[dow]++;
+      }
+    }
+    const maxWeekdayVal = Math.max(...weekdayCounts);
+    const bestWeekdayIndex =
+      maxWeekdayVal > 0 ? weekdayCounts.indexOf(maxWeekdayVal) : null;
 
     return {
-      currentStreak: currStreak,
+      currentStreak,
       bestStreak,
       completionRate,
       totalCheckins,
       topHabits,
       weakHabits,
-      strongestDay: tr.tracker.weekdaysFull[0], // Monday
+      bestWeekdayIndex,
+      bestWeekdayCount: maxWeekdayVal,
+      totalHistoryCount: history.length,
     };
-  }, [mounted, habits, completions, currentMonth, tr]);
+  }, [mounted, habits, completions, allCompletions, currentMonth]);
 
   const monthLabel = `${tr.months[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`;
 
-  // Empty state if no habits exist
-  if (mounted && habits.length === 0) {
+  if (!mounted) {
     return (
-      <div className="max-w-2xl mx-auto py-12 px-4 surface-card rounded-2xl border-hairline mt-6">
-        <EmptyStateIllustration
-          variant="analytics"
+      <div className="space-y-5">
+        <Skeleton height={84} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Skeleton height={124} />
+          <Skeleton height={124} />
+          <Skeleton height={124} />
+          <Skeleton height={124} />
+        </div>
+        <Skeleton height={220} />
+      </div>
+    );
+  }
+
+  if (habits.length === 0) {
+    return (
+      <div className="py-10">
+        <EmptyState
+          icon={<BarChart3 size={22} />}
           title={tr.analytics.emptyAnalytics}
           description={tr.analytics.emptyAnalyticsDesc}
           actionLabel={tr.tracker.addHabit}
@@ -143,34 +185,32 @@ export default function AnalyticsPage() {
     );
   }
 
+  const hasEnoughInsights = stats.totalHistoryCount >= 3;
+
   return (
-    <div className="space-y-6 max-w-[1440px] mx-auto pb-12">
-      {/* 1. Header & Month Navigator */}
+    <div className="space-y-6 pb-8">
+      {/* Header & Month Navigator */}
       <PageHeader
         title={tr.analytics.title}
         subtitle={tr.analytics.subtitle}
-        icon={<TrendingUp size={20} />}
+        icon={<TrendingUp size={18} />}
       >
-        {/* Month Selector Buttons */}
-        <div className="flex items-center gap-1.5 self-start sm:self-auto">
+        <div className="flex items-center gap-1.5">
           <button
+            type="button"
             onClick={() => navigateMonth('prev')}
-            className="p-2 rounded-xl transition-all hover:bg-[var(--bg-elevated)]"
-            style={{ color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+            className="flex min-w-[40px] min-h-[40px] items-center justify-center border border-[var(--line-strong)] bg-[var(--raised)] text-[var(--text)] hover:border-[var(--electric)] hover:bg-[var(--glow-soft)] transition-colors cursor-pointer"
             aria-label={tr.tracker.prevMonth}
           >
             <ChevronLeft size={16} />
           </button>
-          <div
-            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-tight text-center min-w-[130px]"
-            style={{ background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}
-          >
+          <span className="min-w-[144px] px-3 py-2 border border-[var(--line)] bg-[var(--raised)] font-display text-xs font-bold uppercase tracking-[0.1em] text-center text-[var(--text)]">
             {monthLabel}
-          </div>
+          </span>
           <button
+            type="button"
             onClick={() => navigateMonth('next')}
-            className="p-2 rounded-xl transition-all hover:bg-[var(--bg-elevated)]"
-            style={{ color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+            className="flex min-w-[40px] min-h-[40px] items-center justify-center border border-[var(--line-strong)] bg-[var(--raised)] text-[var(--text)] hover:border-[var(--electric)] hover:bg-[var(--glow-soft)] transition-colors cursor-pointer"
             aria-label={tr.tracker.nextMonth}
           >
             <ChevronRight size={16} />
@@ -178,218 +218,233 @@ export default function AnalyticsPage() {
         </div>
       </PageHeader>
 
-      {/* 2. Hero Metric Row (Current Streak, Best Streak, Completion Rate, Total Check-ins) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Metric 1: Current Streak */}
-        <div className="surface-card p-4 rounded-2xl flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-              {tr.analytics.currentStreak}
-            </span>
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(245,158,11,0.15)] text-[var(--accent-gold)]">
-              <Flame size={16} className="animate-flame" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight" style={{ color: 'var(--accent-gold)' }}>
-              {stats.currentStreak} <span className="text-xs font-normal uppercase opacity-75">{getDaysUnit(stats.currentStreak, language, true)}</span>
-            </div>
-            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              {tr.analytics.currentStreakCaption}
-            </p>
-          </div>
-        </div>
-
-        {/* Metric 2: Best Streak */}
-        <div className="surface-card p-4 rounded-2xl flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-              {tr.analytics.bestStreak}
-            </span>
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--electric-glow)] text-[var(--electric)]">
-              <Award size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight" style={{ color: 'var(--electric)' }}>
-              {stats.bestStreak} <span className="text-xs font-normal uppercase opacity-75">{getDaysUnit(stats.bestStreak, language, true)}</span>
-            </div>
-            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              {tr.analytics.bestStreakCaption}
-            </p>
-          </div>
-        </div>
-
-        {/* Metric 3: Completion Rate */}
-        <div className="surface-card p-4 rounded-2xl flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-              {tr.analytics.completionRate}
-            </span>
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(16,185,129,0.15)] text-[var(--accent-green)]">
-              <CheckCircle2 size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight" style={{ color: 'var(--accent-green)' }}>
-              {stats.completionRate}%
-            </div>
-            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              {tr.analytics.completionRateCaption}
-            </p>
-          </div>
-        </div>
-
-        {/* Metric 4: Total Check-ins */}
-        <div className="surface-card p-4 rounded-2xl flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-              {tr.analytics.totalCheckins}
-            </span>
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(139,92,246,0.15)] text-[var(--accent-purple)]">
-              <TrendingUp size={16} />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight" style={{ color: 'var(--accent-purple)' }}>
-              {stats.totalCheckins}
-            </div>
-            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              {tr.analytics.totalCheckinsCaption}
-            </p>
-          </div>
-        </div>
+      {/* 4 KPI StatCards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label={tr.analytics.currentStreak}
+          value={stats.currentStreak}
+          unit={getDaysUnit(stats.currentStreak, language, true)}
+          caption={tr.analytics.currentStreakCaption}
+          icon={<Flame size={16} className="animate-flame" />}
+          highlight
+        />
+        <StatCard
+          label={tr.analytics.bestStreak}
+          value={stats.bestStreak}
+          unit={getDaysUnit(stats.bestStreak, language, true)}
+          caption={tr.analytics.bestStreakCaption}
+          icon={<Award size={16} />}
+        />
+        <StatCard
+          label={tr.analytics.completionRate}
+          value={`${stats.completionRate}%`}
+          caption={tr.analytics.completionRateCaption}
+          icon={<CheckCircle2 size={16} />}
+        />
+        <StatCard
+          label={tr.analytics.totalCheckins}
+          value={stats.totalCheckins}
+          caption={tr.analytics.totalCheckinsCaption}
+          icon={<TrendingUp size={16} />}
+        />
       </div>
 
-      {/* 3. Consistency Heatmap Calendar */}
+      {/* 53-Week Heatmap Calendar */}
       <HeatmapCalendar />
 
-      {/* 3.5 Weekly Planner Dynamic Analysis & Sprint Indicator */}
+      {/* Weekly Planner Analysis */}
       <WeeklyPlannerIndicator />
 
-      {/* 4. Charts Card (Daily Completion Bar & Monthly Area Trend) */}
-      <div className="surface-card p-5 sm:p-6 rounded-2xl space-y-6">
+      {/* Daily Completion & Year Execution Trend Charts */}
+      <HudPanel className="p-5 sm:p-6 space-y-6">
         <div>
-          <h3 className="font-display font-bold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
             {tr.analytics.dailyCompletion}
-          </h3>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            {tr.analytics.watchProgress}
+          </h2>
+          <p className="text-xs text-[var(--text-2)] mt-0.5">
+            {tr.analytics.watchProgress} · {monthLabel}
           </p>
         </div>
         <DailyBarChart />
-        <div style={{ borderTop: '1px solid var(--border)' }} />
-        <div>
-          <h3 className="font-display font-bold text-sm tracking-tight mb-2" style={{ color: 'var(--text-primary)' }}>
-            {tr.analytics.executionTrend}
-          </h3>
+
+        <div className="border-t border-[var(--line)] pt-5 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
+              {tr.analytics.executionTrend}
+            </h3>
+            <span className="font-display text-xs font-semibold uppercase tracking-[0.12em] text-[var(--electric-text)]">
+              {currentMonth.getFullYear()}
+            </span>
+          </div>
           <MonthlyAreaChart />
         </div>
-      </div>
+      </HudPanel>
 
-      {/* 5. Habit Rankings & Behavioral Insight Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Left: Top & Weakest Habits */}
-        <div className="surface-card p-5 rounded-2xl space-y-4">
-          <h3 className="font-display font-bold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
+      {/* Bottom Split: Strongest / Needs Attention + Real-Data Insights */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Flat Ranked Habit Bars */}
+        <HudPanel className="p-5 sm:p-6 space-y-5">
+          <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
             {tr.analytics.topHabits}
-          </h3>
-          <div className="space-y-3">
-            {stats.topHabits.map((h, idx) => (
-              <div key={h.id} className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-elevated)] border-hairline">
-                <div className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-[var(--electric-glow)] text-[var(--electric)] shrink-0">
-                    <HabitIcon icon={h.icon} size={15} />
-                  </div>
-                  <div>
-                    <span className="text-xs font-semibold block" style={{ color: 'var(--text-primary)' }}>
-                      {h.name}
-                    </span>
-                    <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-                      #{idx + 1} • {formatDays(h.count, language)}
-                    </span>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-sm font-bold font-mono text-[var(--accent-green)]">
-                    {h.rate}%
-                  </span>
-                </div>
-              </div>
-            ))}
+          </h2>
 
-            {stats.weakHabits.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-[var(--border)]">
-                <span className="text-xs font-semibold block mb-2" style={{ color: 'var(--accent-orange)' }}>
-                  {tr.analytics.needsAttention}
-                </span>
-                {stats.weakHabits.map((h) => (
-                  <div key={h.id} className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-elevated)] border-hairline mb-1.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-md flex items-center justify-center bg-[rgba(249,115,22,0.15)] text-[var(--accent-orange)] shrink-0">
-                        <HabitIcon icon={h.icon} size={13} />
-                      </div>
-                      <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{h.name}</span>
+          <div className="divide-y divide-[var(--line)] border-t border-b border-[var(--line)]">
+            {stats.topHabits.map((h, idx) => {
+              const name = getHabitDisplayName(h, language);
+              return (
+                <div key={h.id} className="py-3 space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="font-display text-xs font-bold tabular-nums text-[var(--electric-text)] w-5 shrink-0">
+                        #{idx + 1}
+                      </span>
+                      <HabitIcon
+                        icon={h.icon}
+                        size={15}
+                        className="shrink-0 text-[var(--electric-text)]"
+                      />
+                      <span className="text-sm font-medium text-[var(--text)] truncate">
+                        {name}
+                      </span>
                     </div>
-                    <span className="text-xs font-mono font-bold text-[var(--accent-orange)]">{h.rate}%</span>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-xs text-[var(--muted)] tabular-nums">
+                        {formatDays(h.count, language)}
+                      </span>
+                      <span className="font-display text-sm font-bold tabular-nums text-[var(--electric-text)] min-w-[40px] text-right">
+                        {h.rate}%
+                      </span>
+                    </div>
                   </div>
-                ))}
-              </div>
-            )}
+                  <div className="w-full h-1 bg-[var(--off)]">
+                    <div
+                      className="h-full bg-[var(--electric-fill)] transition-[width] duration-300"
+                      style={{
+                        width: `${h.rate}%`,
+                        boxShadow: h.rate > 0 ? '0 0 8px var(--glow-soft)' : 'none',
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        </div>
 
-        {/* Right: Productivity Insights */}
-        <div className="surface-card p-5 rounded-2xl space-y-4">
-          <h3 className="font-display font-bold text-sm tracking-tight flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <Sparkles size={16} className="text-[var(--electric)]" />
-            <span>{tr.analytics.insightsTitle}</span>
-          </h3>
-
-          <div className="space-y-3">
-            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border-hairline flex items-start gap-3">
-              <div className="w-7 h-7 rounded-lg bg-[var(--electric-glow)] text-[var(--electric)] flex items-center justify-center flex-shrink-0 mt-0.5">
-                <CalendarIcon size={14} />
-              </div>
-              <div>
-                <span className="text-xs font-semibold block" style={{ color: 'var(--text-primary)' }}>
-                  {tr.analytics.insightMonday}
-                </span>
-                <span className="text-xs block mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                  {tr.analytics.insightMondayDesc}
-                </span>
+          {stats.weakHabits.length > 0 && (
+            <div className="space-y-2.5 pt-1">
+              <h3 className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+                {tr.analytics.needsAttention}
+              </h3>
+              <div className="divide-y divide-[var(--line)] border-t border-b border-[var(--line)]">
+                {stats.weakHabits.map((h) => {
+                  const name = getHabitDisplayName(h, language);
+                  return (
+                    <div key={h.id} className="py-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <HabitIcon
+                            icon={h.icon}
+                            size={14}
+                            className="shrink-0 text-[var(--text-2)]"
+                          />
+                          <span className="text-sm text-[var(--text-2)] truncate">
+                            {name}
+                          </span>
+                        </div>
+                        <span className="font-display text-xs font-semibold tabular-nums text-[var(--text-2)]">
+                          {h.rate}%
+                        </span>
+                      </div>
+                      <div className="w-full h-1 bg-[var(--off)]">
+                        <div
+                          className="h-full bg-[var(--electric)] opacity-45 transition-[width] duration-300"
+                          style={{ width: `${h.rate}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
+          )}
+        </HudPanel>
 
-            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border-hairline flex items-start gap-3">
-              <div className="w-7 h-7 rounded-lg bg-[rgba(16,185,129,0.15)] text-[var(--accent-green)] flex items-center justify-center flex-shrink-0 mt-0.5">
-                <CheckCircle2 size={14} />
-              </div>
-              <div>
-                <span className="text-xs font-semibold block" style={{ color: 'var(--text-primary)' }}>
-                  {tr.analytics.insightMorning}
-                </span>
-                <span className="text-xs block mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                  {tr.analytics.insightMorningDesc}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border-hairline flex items-start gap-3">
-              <div className="w-7 h-7 rounded-lg bg-[rgba(245,158,11,0.15)] text-[var(--accent-gold)] flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Flame size={14} />
-              </div>
-              <div>
-                <span className="text-xs font-semibold block" style={{ color: 'var(--text-primary)' }}>
-                  {tr.analytics.insightStreak}
-                </span>
-                <span className="text-xs block mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-                  {tr.analytics.insightStreakDesc}
-                </span>
-              </div>
-            </div>
+        {/* Real-Data Insights Only */}
+        <HudPanel className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <IconSquare size="sm">
+              <Sparkles size={15} />
+            </IconSquare>
+            <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
+              {tr.analytics.insightsTitle}
+            </h2>
           </div>
-        </div>
+
+          {!hasEnoughInsights ? (
+            <div className="p-5 border border-[var(--line)] bg-[var(--raised)] text-sm text-[var(--text-2)] leading-relaxed">
+              {tr.analytics.insightNeedMore}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {stats.bestWeekdayIndex !== null && (
+                <div className="p-4 border border-[var(--line)] bg-[var(--raised)] flex items-start gap-3">
+                  <IconSquare size="sm">
+                    <CalendarIcon size={14} />
+                  </IconSquare>
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-[var(--text)]">
+                      {tr.analytics.insightBestWeekday}:{' '}
+                      <span className="text-[var(--electric-text)]">
+                        {tr.tracker.weekdaysFull[stats.bestWeekdayIndex]}
+                      </span>
+                    </p>
+                    <p className="text-xs text-[var(--text-2)]">
+                      {tr.analytics.insightBestWeekdayDesc} ({stats.bestWeekdayCount})
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {stats.topHabits.length > 0 && (
+                <div className="p-4 border border-[var(--line)] bg-[var(--raised)] flex items-start gap-3">
+                  <IconSquare size="sm">
+                    <Award size={14} />
+                  </IconSquare>
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-[var(--text)]">
+                      {tr.analytics.insightTopHabit}:{' '}
+                      <span className="text-[var(--electric-text)]">
+                        {getHabitDisplayName(stats.topHabits[0], language)} (
+                        {stats.topHabits[0].rate}%)
+                      </span>
+                    </p>
+                    <p className="text-xs text-[var(--text-2)]">
+                      {formatDays(stats.topHabits[0].count, language)} · {monthLabel}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="p-4 border border-[var(--line)] bg-[var(--raised)] flex items-start gap-3">
+                <IconSquare size="sm">
+                  <Flame size={14} />
+                </IconSquare>
+                <div className="space-y-0.5">
+                  <p className="text-sm font-semibold text-[var(--text)]">
+                    {stats.currentStreak > 0
+                      ? `${tr.analytics.currentStreak}: ${formatDays(stats.currentStreak, language)}`
+                      : tr.analytics.insightRestart}
+                  </p>
+                  <p className="text-xs text-[var(--text-2)]">
+                    {stats.currentStreak > 0
+                      ? `${tr.analytics.bestStreak}: ${formatDays(stats.bestStreak, language)}`
+                      : tr.tracker.neverMissTwiceBold}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </HudPanel>
       </div>
     </div>
   );

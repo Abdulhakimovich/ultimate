@@ -1,16 +1,21 @@
 'use client';
 
-import React from 'react';
+import type { ReactNode } from 'react';
+import HudPanel from './HudPanel';
+import IconSquare from './IconSquare';
 
 interface PageHeaderProps {
   title: string;
   subtitle?: string;
-  icon?: React.ReactNode;
-  badge?: React.ReactNode;
-  children?: React.ReactNode;
+  icon?: ReactNode;
+  badge?: ReactNode;
+  children?: ReactNode;
   className?: string;
 }
 
+/**
+ * Sharp HUD page header strip used on secondary dashboard views.
+ */
 export default function PageHeader({
   title,
   subtitle,
@@ -20,24 +25,20 @@ export default function PageHeader({
   className = '',
 }: PageHeaderProps) {
   return (
-    <div
-      className={`surface-card p-4 sm:p-5 rounded-2xl border-hairline flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm ${className}`}
+    <HudPanel
+      className={`p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 ${className}`}
     >
       <div className="flex items-start sm:items-center gap-3.5">
-        {icon && (
-          <div className="w-10 h-10 rounded-xl bg-[var(--electric-glow)] text-[var(--electric)] border border-[var(--border-bright)] flex items-center justify-center flex-shrink-0 shadow-sm">
-            {icon}
-          </div>
-        )}
-        <div className="space-y-0.5">
+        {icon && <IconSquare size="md">{icon}</IconSquare>}
+        <div className="space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="font-display font-extrabold text-lg sm:text-xl tracking-tight text-[var(--text-primary)]">
+            <h1 className="font-display font-bold text-xl sm:text-2xl tracking-[-0.015em] text-[var(--text)]">
               {title}
             </h1>
             {badge && <div>{badge}</div>}
           </div>
           {subtitle && (
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--text-2)] leading-relaxed">
               {subtitle}
             </p>
           )}
@@ -49,6 +50,6 @@ export default function PageHeader({
           {children}
         </div>
       )}
-    </div>
+    </HudPanel>
   );
 }
