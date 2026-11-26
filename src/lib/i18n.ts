@@ -189,7 +189,7 @@ export const translations = {
       streak30Title: '30 дней дисциплины!',
       streak30Desc: 'Невероятно! Это уже часть вашего характера.',
       streak100Title: '100 дней стойкости!',
-      streak100Desc: 'Легендарный уровень дисциплины. Вы входите в топ 1%.',
+      streak100Desc: 'Сто дней ежедневного выбора. Ваша привычка стала частью образа жизни.',
       continueJourney: 'Продолжить путь →',
     },
     auth: {
@@ -491,7 +491,7 @@ export const translations = {
       sprintPacePeak: 'Peak Momentum',
       sprintPaceGood: 'High Velocity',
       sprintPaceSteady: 'Steady Progress',
-      sprintPaceStart: 'Sprint Kickoff',
+      sprintPaceStart: 'Getting Started',
     },
     milestones: {
       streak7Title: '7-Day Streak!',
@@ -499,7 +499,7 @@ export const translations = {
       streak30Title: '30 Days of Discipline!',
       streak30Desc: 'Extraordinary dedication! This habit is now deeply ingrained.',
       streak100Title: '100-Day Legend!',
-      streak100Desc: 'Master-level consistency. You are in the top 1% of performers.',
+      streak100Desc: 'One hundred days of showing up daily. This habit is part of who you are.',
       continueJourney: 'Continue Journey →',
     },
     auth: {
@@ -809,7 +809,7 @@ export const translations = {
       streak30Title: '30 kunlik intizom!',
       streak30Desc: 'Qoyilmaqom natija! Bu odat endi xarakteringizning bir qismiga aylandi.',
       streak100Title: '100 kunlik afsonaviy natija!',
-      streak100Desc: 'Usta darajasidagi intizom. Siz eng ilg‘or 1% insonlar qatoridasiz.',
+      streak100Desc: 'Yuz kunlik barqarorlik. Bu odat endi kundalik hayotingizning bir qismi.',
       continueJourney: 'Davom etish →',
     },
     auth: {
