@@ -1,34 +1,40 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import { useState, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  UserPlus,
+  Loader2,
+  Mail,
+  Lock,
+  User,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  Info,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { MIN_PASSWORD_LENGTH } from '@/lib/constants';
-import { UserPlus, Loader2, Mail, Lock, User, AlertCircle, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
 import { useMounted } from '@/hooks/useMounted';
+import Field from '@/components/ui/Field';
+import Button from '@/components/ui/Button';
+import IconSquare from '@/components/ui/IconSquare';
+import Skeleton from '@/components/ui/Skeleton';
 
-const registerSchema = z
-  .object({
-    name: z.string().min(2, 'Имя должно содержать минимум 2 символа'),
-    email: z.string().email('Некорректный email адрес'),
-    password: z
-      .string()
-      .min(MIN_PASSWORD_LENGTH, `Пароль должен содержать минимум ${MIN_PASSWORD_LENGTH} символов`),
-    confirmPassword: z.string().min(MIN_PASSWORD_LENGTH, 'Подтвердите пароль'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Пароли не совпадают',
-    path: ['confirmPassword'],
-  });
-
-type RegisterFormData = z.infer<typeof registerSchema>;
+interface RegisterFormData {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
 
 function RegisterForm() {
   const router = useRouter();
@@ -43,7 +49,37 @@ function RegisterForm() {
   const mounted = useMounted();
 
   const language = useLanguageStore((s) => s.language);
-  const tr = t(language);
+  const displayLang = mounted ? language : 'ru';
+  const tr = t(displayLang);
+
+  const registerSchema = useMemo(
+    () =>
+      z
+        .object({
+          name: z.string().min(
+            2,
+            displayLang === 'ru'
+              ? 'Минимум 2 символа'
+              : displayLang === 'uz'
+                ? 'Kamida 2 ta belgi'
+                : 'At least 2 characters',
+          ),
+          email: z.string().email(
+            displayLang === 'ru'
+              ? 'Некорректный email адрес'
+              : displayLang === 'uz'
+                ? "Email manzili noto'g'ri"
+                : 'Invalid email address',
+          ),
+          password: z.string().min(MIN_PASSWORD_LENGTH, tr.profile.passwordMinLength),
+          confirmPassword: z.string().min(MIN_PASSWORD_LENGTH, tr.profile.passwordMinLength),
+        })
+        .refine((data) => data.password === data.confirmPassword, {
+          message: tr.profile.passwordMismatch,
+          path: ['confirmPassword'],
+        }),
+    [displayLang, tr.profile.passwordMinLength, tr.profile.passwordMismatch],
+  );
 
   const {
     register,
@@ -80,10 +116,9 @@ function RegisterForm() {
       });
 
       if (error) {
-        setAuthError(error.message || 'Ошибка регистрации');
+        setAuthError(error.message || 'Registration error');
         setIsLoading(false);
       } else if (authData.user && !authData.session) {
-        // Email confirmation is required by Supabase project settings
         setRegisteredEmail(data.email);
         setIsCheckEmail(true);
         setIsLoading(false);
@@ -91,7 +126,7 @@ function RegisterForm() {
         router.push(nextTarget);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Произошла непредвиденная ошибка';
+      const message = err instanceof Error ? err.message : 'Unexpected error';
       setAuthError(message);
       setIsLoading(false);
     }
@@ -114,41 +149,52 @@ function RegisterForm() {
         setIsLoading(false);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Ошибка входа через Google';
+      const message = err instanceof Error ? err.message : 'Google sign-in error';
       setAuthError(message);
       setIsLoading(false);
     }
   };
 
   if (!mounted) {
-    return <div className="h-80 rounded-2xl skeleton-shimmer" />;
+    return <Skeleton height={380} />;
   }
 
   if (isCheckEmail) {
     return (
-      <div className="space-y-4 text-center py-4">
-        <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-[var(--electric-glow)] border border-[var(--border-bright)]">
-          <CheckCircle2 size={32} style={{ color: 'var(--electric)' }} />
+      <div className="space-y-5 text-center py-2">
+        <div className="flex justify-center">
+          <IconSquare size="xl" active chamfer>
+            <CheckCircle2 size={24} />
+          </IconSquare>
         </div>
-        <div>
-          <h2 className="font-display text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-            {language === 'ru' ? 'Подтвердите ваш email' : language === 'uz' ? 'Emailingizni tasdiqlang' : 'Confirm your email'}
-          </h2>
-          <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>
-            {language === 'ru'
-              ? `Мы отправили ссылку для подтверждения на адрес ${registeredEmail}. Пожалуйста, перейдите по ссылке для завершения регистрации.`
-              : language === 'uz'
-              ? `Biz ${registeredEmail} manziliga tasdiqlash xatini yubordik. Ro'yxatdan o'tishni yakunlash uchun havolaga o'ting.`
-              : `We sent a confirmation link to ${registeredEmail}. Please check your inbox and click the link to continue.`}
+
+        <div className="space-y-2">
+          <h1 className="font-display text-xl font-bold text-[var(--text)]">
+            {displayLang === 'ru'
+              ? 'Подтвердите ваш email'
+              : displayLang === 'uz'
+                ? 'Emailingizni tasdiqlang'
+                : 'Confirm your email'}
+          </h1>
+          <p className="text-sm text-[var(--text-2)] leading-relaxed">
+            {displayLang === 'ru'
+              ? `Мы отправили ссылку для подтверждения на адрес ${registeredEmail}. Перейдите по ссылке для завершения регистрации.`
+              : displayLang === 'uz'
+                ? `Biz ${registeredEmail} manziliga tasdiqlash havolasini yubordik. Ro'yxatdan o'tishni yakunlash uchun unga o'ting.`
+                : `We sent a confirmation link to ${registeredEmail}. Check your inbox and open the link to continue.`}
           </p>
         </div>
+
         <div className="pt-2">
           <Link
             href="/login"
-            className="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-semibold border-hairline hover:bg-[var(--bg-elevated)]"
-            style={{ color: 'var(--electric)' }}
+            className="inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 border border-[var(--line-strong)] bg-[var(--raised)] font-display text-xs font-bold uppercase tracking-[0.08em] text-[var(--electric-text)] hover:border-[var(--electric)] transition-colors"
           >
-            {language === 'ru' ? 'Перейти ко входу' : language === 'uz' ? 'Kirish sahifasiga' : 'Back to login'}
+            {displayLang === 'ru'
+              ? 'Перейти ко входу'
+              : displayLang === 'uz'
+                ? 'Kirish sahifasiga'
+                : 'Back to login'}
           </Link>
         </div>
       </div>
@@ -158,237 +204,163 @@ function RegisterForm() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-display text-xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text)]">
           {tr.auth.registerTitle}
         </h1>
-        <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
+        <p className="text-sm text-[var(--text-2)] mt-1 leading-relaxed">
           {tr.auth.registerSubtitle}
         </p>
       </div>
 
-      {/* Missing configuration notice */}
       {!isSupabaseConfigured && (
         <div
-          className="p-3 rounded-xl flex items-start gap-2.5 text-xs"
-          style={{
-            background: 'rgba(234, 179, 8, 0.12)',
-            border: '1px solid rgba(234, 179, 8, 0.35)',
-            color: '#eab308',
-          }}
+          className="p-3.5 border border-[var(--line-strong)] bg-[var(--glow-soft)] flex items-start gap-2.5 text-xs text-[var(--text)]"
+          role="status"
         >
-          <AlertCircle size={15} className="shrink-0 mt-0.5" />
-          <span>
-            {language === 'ru' && 'Supabase не подключен. Создайте файл .env.local и укажите NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY.'}
-            {language === 'en' && 'Supabase is not configured. Create a .env.local file with NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.'}
-            {language === 'uz' && 'Supabase sozlanmagan. NEXT_PUBLIC_SUPABASE_URL va NEXT_PUBLIC_SUPABASE_ANON_KEY bilan .env.local faylini yarating.'}
+          <Info size={16} className="shrink-0 mt-0.5 text-[var(--electric-text)]" />
+          <span className="leading-relaxed">
+            {displayLang === 'ru' &&
+              'Синхронизация не настроена: добавьте параметры подключения в .env.local.'}
+            {displayLang === 'en' &&
+              'Cloud sync is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.'}
+            {displayLang === 'uz' &&
+              "Bulut sinxronizatsiyasi sozlanmagan. .env.local fayliga ulanish kalitlarini qo'shing."}
           </span>
         </div>
       )}
 
       {authError && (
         <div
-          className="p-3 rounded-xl flex items-start gap-2.5 text-xs animate-shake"
-          style={{
-            background: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid rgba(239, 68, 68, 0.35)',
-            color: 'var(--accent-red)',
-          }}
+          className="p-3.5 border border-[var(--danger)] bg-[var(--danger-soft)] flex items-start gap-2.5 text-xs text-[var(--danger)]"
+          role="alert"
         >
-          <AlertCircle size={15} className="shrink-0 mt-0.5" />
-          <span>{authError}</span>
+          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+          <span className="leading-relaxed">{authError}</span>
         </div>
       )}
 
-      {/* Google OAuth Login */}
-      <button
-        type="button"
-        onClick={handleGoogleLogin}
-        disabled={isLoading || !isSupabaseConfigured}
-        className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all border-hairline hover:bg-[var(--bg-elevated)] active:scale-[0.99] disabled:opacity-50"
-        style={{
-          background: 'var(--bg-card)',
-          color: 'var(--text-primary)',
-        }}
-      >
-        <svg className="w-4 h-4" viewBox="0 0 24 24">
-          <path
-            fill="#4285F4"
-            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-          />
-          <path
-            fill="#34A853"
-            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-          />
-          <path
-            fill="#FBBC05"
-            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-          />
-          <path
-            fill="#EA4335"
-            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-          />
-        </svg>
-        <span>{tr.auth.googleLogin}</span>
-      </button>
-
-      {/* Divider */}
-      <div className="flex items-center gap-3">
-        <div className="flex-1 h-px bg-[var(--border)]" />
-        <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
-          {tr.auth.orContinueWith}
-        </span>
-        <div className="flex-1 h-px bg-[var(--border)]" />
-      </div>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-        <fieldset disabled={isLoading || !isSupabaseConfigured} className="space-y-3 border-0 p-0 m-0 min-w-0">
-        {/* Name */}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-            {tr.auth.name}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
-              <User size={15} />
-            </div>
-            <input
-              {...register('name')}
-              type="text"
-              placeholder="Алекс"
-              className="w-full pl-9 pr-3 py-2 rounded-xl text-xs outline-none transition-all border-hairline"
-              style={{
-                background: 'var(--bg-primary)',
-                color: 'var(--text-primary)',
-              }}
-              onFocus={(e) => (e.target.style.borderColor = 'var(--electric)')}
-              onBlur={(e) => (e.target.style.borderColor = 'var(--border)')}
-            />
-          </div>
-          {errors.name && (
-            <p className="text-xs mt-1 text-[var(--accent-red)] font-medium">{errors.name.message}</p>
-          )}
-        </div>
-
-        {/* Email */}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-            {tr.auth.email}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
-              <Mail size={15} />
-            </div>
-            <input
-              {...register('email')}
-              type="email"
-              placeholder="you@example.com"
-              className="w-full pl-9 pr-3 py-2 rounded-xl text-xs outline-none transition-all border-hairline font-mono"
-              style={{
-                background: 'var(--bg-primary)',
-                color: 'var(--text-primary)',
-              }}
-              onFocus={(e) => (e.target.style.borderColor = 'var(--electric)')}
-              onBlur={(e) => (e.target.style.borderColor = 'var(--border)')}
-            />
-          </div>
-          {errors.email && (
-            <p className="text-xs mt-1 text-[var(--accent-red)] font-medium">{errors.email.message}</p>
-          )}
-        </div>
-
-        {/* Password */}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-            {tr.auth.password}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
-              <Lock size={15} />
-            </div>
-            <input
-              {...register('password')}
-              type={showPassword ? 'text' : 'password'}
-              placeholder={tr.auth.passwordPlaceholder}
-              className="w-full pl-9 pr-10 py-2 rounded-xl text-xs outline-none transition-all border-hairline font-mono"
-              style={{
-                background: 'var(--bg-primary)',
-                color: 'var(--text-primary)',
-              }}
-              onFocus={(e) => (e.target.style.borderColor = 'var(--electric)')}
-              onBlur={(e) => (e.target.style.borderColor = 'var(--border)')}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
-          </div>
-          {errors.password && (
-            <p className="text-xs mt-1 text-[var(--accent-red)] font-medium">{errors.password.message}</p>
-          )}
-        </div>
-
-        {/* Confirm Password */}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-            {tr.auth.confirmPassword}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
-              <Lock size={15} />
-            </div>
-            <input
-              {...register('confirmPassword')}
-              type={showPassword ? 'text' : 'password'}
-              placeholder={tr.auth.passwordPlaceholder}
-              className="w-full pl-9 pr-3 py-2 rounded-xl text-xs outline-none transition-all border-hairline font-mono"
-              style={{
-                background: 'var(--bg-primary)',
-                color: 'var(--text-primary)',
-              }}
-              onFocus={(e) => (e.target.style.borderColor = 'var(--electric)')}
-              onBlur={(e) => (e.target.style.borderColor = 'var(--border)')}
-            />
-          </div>
-          {errors.confirmPassword && (
-            <p className="text-xs mt-1 text-[var(--accent-red)] font-medium">
-              {errors.confirmPassword.message}
-            </p>
-          )}
-        </div>
-
-        {/* Submit */}
-        <button
-          type="submit"
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
+        <fieldset
           disabled={isLoading || !isSupabaseConfigured}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs text-white transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md disabled:opacity-50 mt-2"
-          style={{
-            background: 'linear-gradient(135deg, #0A5FD6, #0076F9)',
-            boxShadow: '0 4px 16px rgba(10, 95, 214, 0.4)',
-          }}
+          className="space-y-3.5 border-0 p-0 m-0 min-w-0"
         >
-          {isLoading ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <>
-              <UserPlus size={15} />
-              <span>{tr.auth.registerBtn}</span>
-            </>
-          )}
-        </button>
+          <Field
+            {...register('name')}
+            type="text"
+            label={tr.auth.name}
+            placeholder={tr.profile.namePlaceholder}
+            autoComplete="name"
+            error={errors.name?.message}
+            leftSlot={<User size={16} />}
+          />
+
+          <Field
+            {...register('email')}
+            type="email"
+            label={tr.auth.email}
+            placeholder="you@example.com"
+            autoComplete="email"
+            error={errors.email?.message}
+            leftSlot={<Mail size={16} />}
+          />
+
+          <Field
+            {...register('password')}
+            type={showPassword ? 'text' : 'password'}
+            label={tr.auth.password}
+            placeholder={tr.auth.passwordPlaceholder}
+            hint={tr.profile.passwordMinLength}
+            autoComplete="new-password"
+            error={errors.password?.message}
+            leftSlot={<Lock size={16} />}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+          />
+
+          <Field
+            {...register('confirmPassword')}
+            type={showPassword ? 'text' : 'password'}
+            label={tr.auth.confirmPassword}
+            placeholder={tr.auth.passwordPlaceholder}
+            autoComplete="new-password"
+            error={errors.confirmPassword?.message}
+            leftSlot={<Lock size={16} />}
+          />
+
+          <div className="pt-1">
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              fullWidth
+              loading={isLoading}
+              disabled={isLoading || !isSupabaseConfigured}
+              leftIcon={
+                isLoading ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <UserPlus size={16} />
+                )
+              }
+            >
+              {tr.auth.registerBtn}
+            </Button>
+          </div>
         </fieldset>
       </form>
 
-      {/* Switch to Login */}
-      <div className="mt-3 pt-3 border-t border-[var(--border)] text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
+      <div className="flex items-center gap-3">
+        <div className="flex-1 h-px bg-[var(--line)]" />
+        <span className="font-display text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
+          {tr.auth.orContinueWith}
+        </span>
+        <div className="flex-1 h-px bg-[var(--line)]" />
+      </div>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="md"
+        fullWidth
+        disabled={isLoading || !isSupabaseConfigured}
+        onClick={handleGoogleLogin}
+        leftIcon={
+          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+            />
+          </svg>
+        }
+      >
+        {tr.auth.googleLogin}
+      </Button>
+
+      <div className="pt-4 border-t border-[var(--line)] text-center text-xs text-[var(--text-2)]">
         <span>{tr.auth.hasAccount} </span>
         <Link
           href={`/login${nextTarget !== '/tracker' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
-          className="font-bold hover:underline transition-colors ml-1"
-          style={{ color: 'var(--electric)' }}
+          className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
         >
           {tr.auth.loginBtn}
         </Link>
@@ -399,7 +371,7 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="h-80 rounded-2xl skeleton-shimmer" />}>
+    <Suspense fallback={<Skeleton height={380} />}>
       <RegisterForm />
     </Suspense>
   );

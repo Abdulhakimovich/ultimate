@@ -1,25 +1,25 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sun, Moon, ArrowLeft, Globe, LogOut } from 'lucide-react';
+import { Sun, Moon, LogOut } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
 import { useThemeStore } from '@/store/themeStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { usePlannerStore } from '@/store/plannerStore';
 import { createClient } from '@/lib/supabase/client';
-import { t, LANGUAGE_OPTIONS } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { useMounted } from '@/hooks/useMounted';
 
+/**
+ * Minimal top bar on Auth pages: theme switch top-right (and sign-out button if an active session exists).
+ */
 export default function AuthHeaderNav() {
   const router = useRouter();
   const mounted = useMounted();
-  const [langOpen, setLangOpen] = useState(false);
   const [hasSession, setHasSession] = useState(false);
 
   const language = useLanguageStore((s) => s.language);
-  const setLanguage = useLanguageStore((s) => s.setLanguage);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
@@ -58,89 +58,38 @@ export default function AuthHeaderNav() {
   };
 
   const displayLang = mounted ? language : 'ru';
-  const displayTheme = mounted ? theme : 'dark';
   const tr = t(displayLang);
 
-  const currentLang = LANGUAGE_OPTIONS.find((l) => l.code === displayLang) || LANGUAGE_OPTIONS[0];
-
   return (
-    <div className="w-full max-w-5xl mx-auto flex items-center justify-between px-4 py-4 relative z-20">
-      {hasSession ? (
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:bg-[var(--bg-elevated)] border-hairline"
-          style={{ color: 'var(--accent-red)' }}
-        >
-          <LogOut size={14} />
-          <span>{tr.ui.signOut}</span>
-        </button>
-      ) : (
-        <Link
-          href="/login"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:bg-[var(--bg-elevated)] border-hairline"
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          <ArrowLeft size={14} />
-          <span>Ultimate</span>
-        </Link>
-      )}
-
-      <div className="flex items-center gap-2">
-        {/* Language selector */}
-        <div className="relative">
+    <div className="w-full max-w-[1360px] mx-auto flex items-center justify-between px-4 md:px-10 pt-4 relative z-20">
+      <div>
+        {hasSession && (
           <button
             type="button"
-            onClick={() => setLangOpen(!langOpen)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold transition-all hover:bg-[var(--bg-elevated)] border-hairline"
-            style={{ color: 'var(--text-secondary)' }}
-            aria-label={tr.ui.language}
+            onClick={handleSignOut}
+            className="inline-flex min-h-[40px] items-center gap-2 border border-[var(--line-strong)] bg-[var(--panel)] px-3 text-xs font-display font-semibold uppercase tracking-[0.06em] text-[var(--text-2)] hover:border-[var(--electric)] hover:text-[var(--text)] transition-colors cursor-pointer"
           >
-            <Globe size={13} style={{ color: 'var(--electric)' }} />
-            <span>{currentLang.label}</span>
+            <LogOut size={14} />
+            <span>{tr.ui.signOut}</span>
           </button>
-
-          {langOpen && (
-            <div
-              className="absolute right-0 mt-1.5 w-32 py-1 rounded-xl shadow-xl z-50 border-hairline bg-[var(--bg-card)]"
-            >
-              {LANGUAGE_OPTIONS.map((lang) => (
-                <button
-                  key={lang.code}
-                  type="button"
-                  onClick={() => {
-                    setLanguage(lang.code);
-                    setLangOpen(false);
-                  }}
-                  className={`w-full text-left px-3 py-1.5 text-xs font-mono transition-colors flex items-center justify-between ${
-                    displayLang === lang.code
-                      ? 'text-[var(--electric)] font-bold bg-[var(--electric-glow)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span>{lang.fullLabel}</span>
-                  <span className="text-xs opacity-60 font-mono">{lang.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Theme toggle */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="p-2 rounded-xl transition-all hover:bg-[var(--bg-elevated)] border-hairline"
-          style={{ color: 'var(--text-secondary)' }}
-          aria-label={tr.ui.theme}
-        >
-          {displayTheme === 'dark' ? (
-            <Sun size={15} style={{ color: 'var(--accent-gold)' }} />
-          ) : (
-            <Moon size={15} style={{ color: 'var(--electric)' }} />
-          )}
-        </button>
+        )}
       </div>
+
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={
+          mounted
+            ? theme === 'dark'
+              ? tr.ui.themeLight
+              : tr.ui.themeDark
+            : tr.ui.theme
+        }
+        className="inline-flex min-w-[44px] min-h-[44px] items-center justify-center border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text-2)] hover:border-[var(--electric)] hover:text-[var(--text)] transition-colors cursor-pointer"
+      >
+        <Sun size={16} className="hidden [[data-theme=dark]_&]:block" aria-hidden="true" />
+        <Moon size={16} className="block [[data-theme=dark]_&]:hidden" aria-hidden="true" />
+      </button>
     </div>
   );
 }
