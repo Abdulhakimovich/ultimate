@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useId } from 'react';
 
 export interface RingProps {
@@ -10,6 +11,7 @@ export interface RingProps {
   orbital?: boolean;
   label?: string;
   centerLabel?: string;
+  centerNode?: ReactNode;
   animated?: boolean;
   className?: string;
 }
@@ -26,6 +28,7 @@ export default function Ring({
   orbital = false,
   label,
   centerLabel,
+  centerNode,
   animated = true,
   className = '',
 }: RingProps) {
@@ -165,7 +168,7 @@ export default function Ring({
             color: clamped === 100 && size >= 110 ? 'var(--core)' : 'var(--text)',
           }}
         >
-          {centerLabel ?? `${clamped}%`}
+          {centerNode ?? centerLabel ?? `${clamped}%`}
         </span>
         {label && size >= 100 && (
           <span className="mt-1.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">

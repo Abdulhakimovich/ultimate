@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Flame, Info, Sparkles, Check } from 'lucide-react';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
@@ -9,14 +8,25 @@ import { useProfileStore } from '@/store/profileStore';
 import { t } from '@/lib/i18n';
 import { toDateString } from '@/lib/utils/dates';
 import { isHabitCompletedOnDate } from '@/lib/utils/calculations';
+import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
+import { formatDays } from '@/lib/utils/plural';
 import { triggerFeedback } from '@/lib/feedback';
-import ConfettiBurst from '@/components/ui/ConfettiBurst';
+import HudPanel from '@/components/ui/HudPanel';
+import Ring from '@/components/ui/Ring';
+import Tag from '@/components/ui/Tag';
+import IconSquare from '@/components/ui/IconSquare';
+import SegmentedBar from '@/components/ui/SegmentedBar';
 import HabitIcon from '@/components/ui/HabitIcon';
 
 interface TodayHeroProps {
   onCheckHabit?: (habitId: string, dateStr: string) => void;
 }
 
+/**
+ * Desktop chamfered motivation hero: greeting (first name), Atomic Habits nudge,
+ * 200px segmented progress ring with hot-core tip, 60px streak counter + tier + segmented bar,
+ * UP NEXT interactive chips, and 600ms electric-arc flash on all-done.
+ */
 export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
   const habits = useHabitsStore((s) => s.habits);
   const completions = useHabitsStore((s) => s.completions);
@@ -26,9 +36,9 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
   const tr = t(language);
 
   const [quoteIdx, setQuoteIdx] = useState(0);
-  const [showConfetti, setShowConfetti] = useState(false);
+  const [arcFlashKey, setArcFlashKey] = useState(0);
+  const [showArcFlash, setShowArcFlash] = useState(false);
 
-  // Rotate inspirational quote every 12s
   useEffect(() => {
     const timer = setInterval(() => {
       setQuoteIdx((prev) => (prev + 1) % tr.tracker.inspirational.length);
@@ -47,36 +57,30 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
 
   const totalHabits = habits.length;
 
-  const completedToday = useMemo(() => {
-    return habits.filter((h) => isHabitCompletedOnDate(completions, h.id, todayStr));
-  }, [habits, completions, todayStr]);
-
   const remainingToday = useMemo(() => {
     return habits.filter((h) => !isHabitCompletedOnDate(completions, h.id, todayStr));
   }, [habits, completions, todayStr]);
 
-  const doneToday = completedToday.length;
+  const doneToday = totalHabits - remainingToday.length;
   const isAllDone = totalHabits > 0 && remainingToday.length === 0;
+  const todayPct = totalHabits > 0 ? Math.round((doneToday / totalHabits) * 100) : 0;
 
-  // Check if yesterday had missed habits
   const missedYesterday = useMemo(() => {
     if (totalHabits === 0) return false;
     const completedYesterday = habits.filter((h) =>
-      isHabitCompletedOnDate(completions, h.id, yesterdayStr)
+      isHabitCompletedOnDate(completions, h.id, yesterdayStr),
     );
     return completedYesterday.length < totalHabits;
   }, [habits, completions, yesterdayStr, totalHabits]);
 
-  // Streak calculations
   const calculateStreak = useCallback(
     (habitId: string) => {
       let streak = 0;
       const check = new Date();
-      const isDoneToday = isHabitCompletedOnDate(completions, habitId, todayStr);
-      if (!isDoneToday) {
+      if (!isHabitCompletedOnDate(completions, habitId, todayStr)) {
         check.setDate(check.getDate() - 1);
       }
-      for (let i = 0; i < 90; i++) {
+      for (let i = 0; i < 120; i++) {
         const dStr = toDateString(check);
         if (isHabitCompletedOnDate(completions, habitId, dStr)) {
           streak++;
@@ -87,123 +91,68 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
       }
       return streak;
     },
-    [completions, todayStr]
+    [completions, todayStr],
   );
 
   const heroStreak = useMemo(() => {
     if (totalHabits === 0) return 0;
-    const allStreaks = habits.map((h) => calculateStreak(h.id));
-    return Math.max(0, ...allStreaks);
+    return Math.max(0, ...habits.map((h) => calculateStreak(h.id)));
   }, [habits, totalHabits, calculateStreak]);
 
-  // Milestone tier and segment calculation
   const milestone = useMemo(() => {
     if (heroStreak < 7) {
       return {
-        tier: tr.tracker.pathStarter || 'PATH STARTER',
+        tier: tr.tracker.pathStarter,
         target: 7,
         daysTo: Math.max(0, 7 - heroStreak),
-        progressInTier: heroStreak,
-        totalInTier: 7,
+        filledSegments: heroStreak,
       };
-    } else if (heroStreak < 30) {
+    }
+    if (heroStreak < 30) {
       return {
-        tier: tr.tracker.habitStreaker || 'HABIT STREAKER',
+        tier: tr.tracker.habitStreaker,
         target: 30,
         daysTo: Math.max(0, 30 - heroStreak),
-        progressInTier: heroStreak - 7,
-        totalInTier: 23,
+        filledSegments: Math.max(1, Math.round(((heroStreak - 7) / 23) * 7)),
       };
-    } else if (heroStreak < 100) {
+    }
+    if (heroStreak < 100) {
       return {
-        tier: tr.tracker.consistencyMaster || 'CONSISTENCY MASTER',
+        tier: tr.tracker.consistencyMaster,
         target: 100,
         daysTo: Math.max(0, 100 - heroStreak),
-        progressInTier: heroStreak - 30,
-        totalInTier: 70,
+        filledSegments: Math.max(1, Math.round(((heroStreak - 30) / 70) * 7)),
       };
     }
     return {
-      tier: tr.tracker.legendaryDiscipline || 'LEGENDARY DISCIPLINE',
+      tier: tr.tracker.legendaryDiscipline,
       target: 365,
       daysTo: Math.max(0, 365 - heroStreak),
-      progressInTier: heroStreak - 100,
-      totalInTier: 265,
+      filledSegments: 7,
     };
   }, [heroStreak, tr]);
 
-  // 7 skewed bars representation
-  const skewedBars = useMemo(() => {
-    const barsCount = 7;
-    // Map progress in tier to 0..7 bars
-    const filledCount = Math.min(
-      barsCount,
-      Math.max(
-        0,
-        milestone.target === 7
-          ? heroStreak
-          : Math.round((milestone.progressInTier / milestone.totalInTier) * barsCount)
-      )
-    );
-
-    return Array.from({ length: barsCount }, (_, i) => {
-      if (i < filledCount) return 'filled';
-      if (i === filledCount && heroStreak > 0) return 'current';
-      return 'empty';
-    });
-  }, [milestone, heroStreak]);
-
-  // Conic gradient ring stops
-  const ringStyle = useMemo(() => {
-    const total = Math.max(1, totalHabits);
-    const seg = 360 / total;
-    const gap = 3.5;
-    const stops: string[] = [];
-
-    for (let i = 0; i < total; i++) {
-      const a = (i * seg + gap / 2).toFixed(2);
-      const b = ((i + 1) * seg - gap / 2).toFixed(2);
-      const color = i < doneToday ? 'var(--blue)' : 'var(--ring-off)';
-      stops.push(
-        `transparent ${(i * seg).toFixed(2)}deg ${a}deg`,
-        `${color} ${a}deg ${b}deg`,
-        `transparent ${b}deg ${((i + 1) * seg).toFixed(2)}deg`
-      );
-    }
-    const mask = 'radial-gradient(circle farthest-side, transparent 72px, #000 73px)';
-    return {
-      width: '180px',
-      height: '180px',
-      borderRadius: '50%',
-      background: `conic-gradient(from 0deg, ${stops.join(',')})`,
-      WebkitMask: mask,
-      mask,
-    };
-  }, [totalHabits, doneToday]);
-
-  // Greeting
   const greetingText = useMemo(() => {
     const hour = today.getHours();
-    let g = tr.greeting?.morning || 'Good morning';
+    let g = tr.greeting.morning;
     if (hour >= 12 && hour < 18) {
-      g = tr.greeting?.afternoon || 'Good afternoon';
+      g = tr.greeting.afternoon;
     } else if (hour >= 18 || hour < 5) {
-      g = tr.greeting?.evening || 'Good evening';
+      g = tr.greeting.evening;
     }
     const fullName = profile?.display_name?.trim() || '';
     const firstName = fullName ? fullName.split(/\s+/)[0] : '';
     return firstName ? `${g}, ${firstName}.` : `${g}.`;
   }, [today, tr, profile?.display_name]);
 
-  // Date Header string (e.g. SATURDAY · 21 NOV 2026)
   const dateHeader = useMemo(() => {
-    const dayName = today.toLocaleDateString(language === 'ru' ? 'ru-RU' : language === 'uz' ? 'uz-UZ' : 'en-US', {
-      weekday: 'long',
-    }).toUpperCase();
+    const locale = language === 'ru' ? 'ru-RU' : language === 'uz' ? 'uz-UZ' : 'en-US';
+    const dayName = today.toLocaleDateString(locale, { weekday: 'long' }).toUpperCase();
     const dayNum = today.getDate();
-    const monthName = today.toLocaleDateString(language === 'ru' ? 'ru-RU' : language === 'uz' ? 'uz-UZ' : 'en-US', {
-      month: 'short',
-    }).toUpperCase();
+    const monthName = today
+      .toLocaleDateString(locale, { month: 'short' })
+      .replace('.', '')
+      .toUpperCase();
     const yearNum = today.getFullYear();
     return `${dayName} · ${dayNum} ${monthName} ${yearNum}`;
   }, [today, language]);
@@ -211,10 +160,15 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
   const handleQuickCheck = (habitId: string) => {
     if (remainingToday.length === 1) {
       triggerFeedback('celebrate');
-      setShowConfetti(true);
+      setArcFlashKey((k) => k + 1);
+      setShowArcFlash(true);
+      setTimeout(() => {
+        setShowArcFlash(false);
+      }, 650);
     } else {
       triggerFeedback('check');
     }
+
     if (onCheckHabit) {
       onCheckHabit(habitId, todayStr);
     } else {
@@ -225,197 +179,195 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
   if (totalHabits === 0) return null;
 
   return (
-    <>
-      {showConfetti && <ConfettiBurst onComplete={() => setShowConfetti(false)} />}
-
-      <section
-        aria-label="Today Hero"
-        className="clip-chamfer-outer p-[1px] transition-all"
+    <section className="hidden md:block" aria-label={tr.greeting.todayView}>
+      <HudPanel
+        chamfer="hero"
+        glow
+        innerClassName="relative overflow-hidden"
         style={{
-          background: 'linear-gradient(135deg, var(--blue), var(--line-strong) 35%, var(--line) 70%, var(--line-strong))',
+          background: undefined,
         }}
       >
+        {/* Top subtle radial highlight inside panel */}
         <div
-          className="clip-chamfer-inner"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
           style={{
-            background: 'radial-gradient(720px 340px at 10% 0%, var(--blue-soft), transparent 70%), var(--panel)',
+            background:
+              'radial-gradient(640px 260px at 14% 0%, var(--glow-soft), transparent 72%)',
           }}
-        >
-          {/* Main 3-Column Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_auto_minmax(0,1fr)] gap-8 lg:gap-14 items-center p-6 sm:p-10 pb-8">
-            
-            {/* 1. Left: Date, Greeting, Quote, Recovery callout */}
-            <div className="flex flex-col gap-4 min-w-0">
-              <div className="flex items-center gap-3 text-[var(--blue-text)] text-xs font-semibold tracking-[0.18em]">
-                <span className="w-7 h-[2px] bg-[var(--blue)] shadow-[0_0_10px_var(--blue-glow)]" />
+        />
+
+        {/* 600ms Electric Arc Flash on finishing last habit of the day */}
+        {showArcFlash && (
+          <svg
+            key={arcFlashKey}
+            aria-hidden="true"
+            viewBox="0 0 1000 320"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+          >
+            <polyline
+              points="0,42 180,42 230,18 390,18 440,56 610,56 670,12 850,12 910,36 1000,36"
+              fill="none"
+              stroke="var(--core)"
+              strokeWidth="2.5"
+              className="animate-arc-flash"
+              style={{ filter: 'drop-shadow(0 0 12px var(--electric))' }}
+            />
+          </svg>
+        )}
+
+        {/* Main 3-Column Hero Content */}
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,300px)] items-center gap-8 px-8 lg:px-10 py-8 lg:py-9">
+          {/* Left: Date line, First-Name Greeting, Quote & Atomic Habits strip */}
+          <div className="min-w-0 space-y-5">
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-3 font-display text-xs font-semibold tracking-[0.16em] text-[var(--electric-text)]">
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-[22px] h-[2px] bg-[var(--electric-fill)]"
+                  style={{ boxShadow: '0 0 10px var(--glow)' }}
+                />
                 <span>{dateHeader}</span>
               </div>
 
-              <h1 className="m-0 font-display font-semibold text-3xl sm:text-4xl lg:text-[46px] leading-[1.08] tracking-[-0.02em] text-[var(--text)]">
+              <h1 className="font-display text-3xl lg:text-[38px] font-semibold tracking-[-0.025em] leading-[1.1] text-[var(--text)]">
                 {greetingText}
               </h1>
 
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={quoteIdx}
-                  initial={{ opacity: 0, y: 3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -3 }}
-                  transition={{ duration: 0.2 }}
-                  className="m-0 text-sm sm:text-[17px] leading-relaxed text-[var(--text2)] max-w-[560px]"
-                >
-                  {tr.tracker.inspirational[quoteIdx]}
-                </motion.p>
-              </AnimatePresence>
-
-              {/* Motivation callout */}
-              <div className="flex items-center gap-3 p-3 px-4 max-w-[560px] border border-[var(--line-strong)] bg-[var(--blue-soft)] rounded-sm">
-                {isAllDone ? (
-                  <Sparkles size={20} className="text-[var(--blue-text)] flex-shrink-0" />
-                ) : (
-                  <Info size={20} className="text-[var(--blue-text)] flex-shrink-0" />
-                )}
-                <span className="text-xs sm:text-sm leading-snug text-[var(--text2)]">
-                  {isAllDone ? (
-                    <>
-                      {tr.tracker.perfectDayBanner}{' '}
-                      <strong className="text-[var(--text)] font-semibold">{tr.tracker.perfectDayBold}</strong>
-                    </>
-                  ) : missedYesterday ? (
-                    <>
-                      {tr.tracker.neverMissTwice}{' '}
-                      <strong className="text-[var(--text)] font-semibold">{tr.tracker.neverMissTwiceBold}</strong>
-                    </>
-                  ) : (
-                    <>
-                      {tr.tracker.todayRemaining}: {remainingToday.length}.{' '}
-                      <strong className="text-[var(--text)] font-semibold">{tr.greeting.encouragement}</strong>
-                    </>
-                  )}
-                </span>
-              </div>
+              <p className="text-sm text-[var(--text-2)] leading-relaxed max-w-xl">
+                {tr.tracker.inspirational[quoteIdx % tr.tracker.inspirational.length]}
+              </p>
             </div>
 
-            {/* 2. Center: Segmented Progress Ring */}
-            <div className="relative w-[180px] h-[180px] sm:w-[200px] sm:h-[200px] mx-auto filter drop-shadow-[0_0_14px_var(--blue-glow)] flex items-center justify-center">
-              {/* Dashed outer orbital ring */}
-              <div className="absolute inset-[-14px] border border-dashed border-[var(--line-strong)] rounded-full opacity-80 pointer-events-none" />
-              
-              {/* Segmented Ring */}
-              <div style={ringStyle} />
-
-              {/* Center Counts */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-                <span className="font-display text-4xl sm:text-5xl font-bold leading-none text-[var(--text)]">
-                  {doneToday}
-                  <span className="text-xl sm:text-2xl text-[var(--muted)] font-normal">/{totalHabits}</span>
-                </span>
-                <span className="text-xs font-semibold tracking-[0.18em] text-[var(--text2)]">
-                  {tr.tracker.doneTodayLabel}
-                </span>
-              </div>
-            </div>
-
-            {/* 3. Right: Streak & Next Milestone */}
-            <div className="flex flex-col gap-6 sm:gap-7 min-w-0">
-              <div className="flex items-center gap-5">
-                <div className="w-14 h-14 flex items-center justify-center flex-shrink-0 border border-[var(--line-strong)] bg-[var(--blue-soft)]">
-                  <Flame size={28} className="text-[var(--blue-text)] animate-flame" />
-                </div>
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-display text-5xl sm:text-6xl font-bold leading-none text-[var(--text)]">
-                    {heroStreak}
+            {/* Electric-blue nudge strip */}
+            <div className="inline-flex max-w-xl items-center gap-3 border border-[var(--line-strong)] bg-[var(--glow-soft)] px-4 py-2.5 text-sm">
+              {isAllDone ? (
+                <>
+                  <Sparkles size={17} className="shrink-0 text-[var(--electric-text)]" />
+                  <span className="text-[var(--text-2)]">
+                    {tr.tracker.perfectDayBanner}{' '}
+                    <strong className="font-semibold text-[var(--text)]">
+                      {tr.tracker.perfectDayBold}
+                    </strong>
                   </span>
-                  <span className="text-xs font-semibold tracking-[0.18em] text-[var(--text2)]">
-                    {tr.tracker.dayStreakLabel}
+                </>
+              ) : (
+                <>
+                  <Info size={17} className="shrink-0 text-[var(--electric-text)]" />
+                  <span className="text-[var(--text-2)]">
+                    {missedYesterday
+                      ? tr.tracker.neverMissTwice
+                      : tr.greeting.encouragement}{' '}
+                    <strong className="font-semibold text-[var(--text)]">
+                      {tr.tracker.neverMissTwiceBold}
+                    </strong>
                   </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3.5">
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <span className="px-2.5 py-1 text-xs font-semibold tracking-[0.14em] text-[var(--blue-text)] border border-[var(--line-strong)] bg-[var(--blue-soft)]">
-                    {milestone.tier}
-                  </span>
-                  <span className="text-xs sm:text-sm text-[var(--text2)]">
-                    {milestone.daysTo === 1
-                      ? `1 ${tr.tracker.days} ${tr.tracker.daysToMilestone} ${milestone.target}`
-                      : `${milestone.daysTo} ${tr.tracker.days} ${tr.tracker.daysToMilestone} ${milestone.target}`}
-                  </span>
-                </div>
-
-                {/* 7 skewed parallelogram bars */}
-                <div className="flex gap-1.5 px-1">
-                  {skewedBars.map((state, idx) => (
-                    <div
-                      key={idx}
-                      className="flex-1 h-3 transform skew-x-[-20deg] box-border transition-all duration-300"
-                      style={{
-                        background:
-                          state === 'filled'
-                            ? 'var(--blue)'
-                            : state === 'current'
-                            ? 'var(--blue-soft)'
-                            : 'var(--off)',
-                        border:
-                          state === 'filled'
-                            ? 'none'
-                            : state === 'current'
-                            ? '1px solid var(--blue)'
-                            : '1px solid var(--line-strong)',
-                        boxShadow: state === 'filled' ? '0 0 10px var(--blue-glow)' : 'none',
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Bottom Bar: UP NEXT CHIPS */}
-          <div className="flex items-center gap-3 sm:gap-6 flex-wrap px-6 sm:px-10 py-4 border-t border-[var(--line)] bg-[var(--raised)]">
-            <span className="text-xs font-semibold tracking-[0.16em] text-[var(--muted)] flex-shrink-0">
-              {isAllDone
-                ? tr.tracker.allHabitsDone
-                : `${tr.tracker.upNext} · ${remainingToday.length} ${tr.tracker.left}`}
-            </span>
-
-            <div className="flex items-center gap-2.5 flex-wrap flex-1">
-              {remainingToday.slice(0, 5).map((h) => (
-                <button
-                  key={h.id}
-                  type="button"
-                  onClick={() => handleQuickCheck(h.id)}
-                  aria-label={`${tr.tracker.checkHabit}: ${h.name}`}
-                  className="flex items-center gap-2.5 h-[38px] px-3.5 border border-[var(--line-strong)] bg-[var(--panel)] hover:bg-[var(--blue-soft)] hover:border-[var(--blue)] transition-all cursor-pointer group text-left"
-                >
-                  <span
-                    className="w-5 h-5 flex items-center justify-center flex-shrink-0 text-xs"
-                    style={{ color: h.color || 'var(--blue)' }}
-                  >
-                    <HabitIcon icon={h.icon} size={15} />
-                  </span>
-                  <span className="text-xs sm:text-sm font-medium text-[var(--text)] group-hover:text-[var(--blue-text)] transition-colors truncate max-w-[140px]">
-                    {h.name}
-                  </span>
-                  <span className="w-4 h-4 border border-[var(--line-strong)] group-hover:border-[var(--blue)] flex items-center justify-center ml-1 bg-transparent">
-                    <Check size={11} className="opacity-0 group-hover:opacity-40 transition-opacity" />
-                  </span>
-                </button>
-              ))}
-
-              {isAllDone && (
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--blue-text)]">
-                  <Sparkles size={16} />
-                  <span>{tr.tracker.allDoneToday}</span>
-                </div>
+                </>
               )}
             </div>
           </div>
 
+          {/* Center: 200px Segmented Electric Ring */}
+          <div className="flex items-center justify-center">
+            <Ring
+              percentage={todayPct}
+              size={200}
+              strokeWidth={14}
+              orbital
+              label={tr.tracker.doneTodayLabel}
+              centerNode={
+                <>
+                  {doneToday}
+                  <span className="text-2xl font-normal text-[var(--muted)]">
+                    /{totalHabits}
+                  </span>
+                </>
+              }
+            />
+          </div>
+
+          {/* Right: 60px Streak Figure, Milestone Tag & Skewed Segments */}
+          <div className="flex flex-col gap-5">
+            <div className="flex items-center gap-4">
+              <IconSquare size="xl">
+                <Flame size={24} className="animate-flame" />
+              </IconSquare>
+
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-display text-[54px] lg:text-[60px] font-bold tabular-nums leading-none text-[var(--text)]">
+                  {heroStreak}
+                </span>
+                <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-2)]">
+                  {tr.tracker.dayStreakLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <Tag variant="electric">{milestone.tier}</Tag>
+                <span className="text-xs text-[var(--text-2)]">
+                  {milestone.daysTo > 0
+                    ? `${formatDays(milestone.daysTo, language)} ${tr.tracker.daysToMilestone} ${milestone.target}`
+                    : tr.tracker.milestoneReached}
+                </span>
+              </div>
+
+              <SegmentedBar
+                filled={milestone.filledSegments}
+                segments={7}
+                ariaLabel={`${milestone.tier}: ${milestone.filledSegments}/7`}
+              />
+            </div>
+          </div>
         </div>
-      </section>
-    </>
+
+        {/* Bottom Interactive UP NEXT Row */}
+        <div className="relative z-10 flex items-center gap-4 flex-wrap border-t border-[var(--line)] bg-[var(--raised)] px-8 lg:px-10 py-4">
+          <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)] shrink-0">
+            {isAllDone
+              ? tr.tracker.allHabitsDone
+              : `${tr.tracker.upNext} · ${remainingToday.length} ${tr.tracker.left}`}
+          </span>
+
+          <div className="flex items-center gap-2.5 flex-wrap flex-1">
+            {remainingToday.slice(0, 6).map((h) => {
+              const displayName = getHabitDisplayName(h, language);
+              return (
+                <button
+                  key={h.id}
+                  type="button"
+                  onClick={() => handleQuickCheck(h.id)}
+                  aria-label={`${tr.tracker.checkHabit}: ${displayName}`}
+                  className="group inline-flex min-h-[42px] items-center gap-2.5 border border-[var(--line-strong)] bg-[var(--panel)] px-3.5 py-2 hover:border-[var(--electric)] hover:bg-[var(--glow-soft)] transition-all cursor-pointer"
+                >
+                  <span className="text-[var(--electric-text)] flex items-center shrink-0">
+                    <HabitIcon icon={h.icon} size={15} />
+                  </span>
+                  <span className="text-xs sm:text-sm font-medium text-[var(--text)] truncate max-w-[160px]">
+                    {displayName}
+                  </span>
+                  <span className="w-4 h-4 border border-[var(--line-strong)] group-hover:border-[var(--electric)] group-hover:bg-[var(--electric-fill)] flex items-center justify-center transition-colors">
+                    <Check
+                      size={11}
+                      className="opacity-0 group-hover:opacity-100 text-[#FFFFFF] transition-opacity"
+                    />
+                  </span>
+                </button>
+              );
+            })}
+
+            {isAllDone && (
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--electric-text)]">
+                <Sparkles size={15} />
+                <span>{tr.tracker.allDoneToday}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </HudPanel>
+    </section>
   );
 }

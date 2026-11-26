@@ -1,24 +1,22 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Modal from '@/components/ui/Modal';
+import Field from '@/components/ui/Field';
+import Button from '@/components/ui/Button';
 import { useLanguageStore } from '@/store/languageStore';
-import { t } from '@/lib/i18n';
-import { HABIT_ICONS, HABIT_COLORS } from '@/lib/types';
+import { t, type Language } from '@/lib/i18n';
+import { HABIT_ICONS } from '@/lib/types';
 import type { Habit } from '@/lib/types';
 import HabitIcon from '@/components/ui/HabitIcon';
 
-const habitSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(50, 'Max 50 characters'),
-  icon: z.string().min(1, 'Select an icon'),
-  color: z.string().min(1, 'Select a color'),
-  target: z.number().min(1, 'Min 1 day').max(31, 'Max 31 days'),
-});
-
-type HabitFormData = z.infer<typeof habitSchema>;
+interface AddHabitFormData {
+  name: string;
+  target: number;
+}
 
 interface AddHabitModalProps {
   isOpen: boolean;
@@ -29,63 +27,153 @@ interface AddHabitModalProps {
   existingHabits?: Habit[];
 }
 
-function getAutoColor(existingHabits?: Habit[], editHabit?: Habit | null): string {
-  if (editHabit?.color) return editHabit.color;
-  if (!existingHabits || existingHabits.length === 0) return HABIT_COLORS[0];
-  const used = new Set(existingHabits.map((h) => h.color?.toLowerCase()));
-  const unused = HABIT_COLORS.find((c) => !used.has(c.toLowerCase()));
-  return unused || HABIT_COLORS[existingHabits.length % HABIT_COLORS.length];
+const UNIFIED_ELECTRIC_COLOR = '#0A5CFF';
+
+function HabitFormBody({
+  editHabit,
+  initialTarget,
+  language,
+  tr,
+  onSave,
+  onClose,
+}: {
+  editHabit?: Habit | null;
+  initialTarget: number;
+  language: Language;
+  tr: ReturnType<typeof t>;
+  onSave: (data: { name: string; icon: string; color: string; target: number }) => void;
+  onClose: () => void;
+}) {
+  const [selectedIcon, setSelectedIcon] = useState<string>(
+    editHabit?.icon || HABIT_ICONS[0].key,
+  );
+
+  const habitSchema = useMemo(
+    () =>
+      z.object({
+        name: z
+          .string()
+          .trim()
+          .min(
+            1,
+            language === 'ru'
+              ? 'Введите название'
+              : language === 'uz'
+                ? 'Nomini kiriting'
+                : 'Name is required',
+          )
+          .max(50, tr.profile.nameTooLong),
+        target: z.number().min(1, 'Min 1').max(31, 'Max 31'),
+      }),
+    [language, tr.profile.nameTooLong],
+  );
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AddHabitFormData>({
+    resolver: zodResolver(habitSchema),
+    defaultValues: {
+      name: editHabit?.name || '',
+      target: initialTarget,
+    },
+  });
+
+  const onSubmit = (data: AddHabitFormData) => {
+    onSave({
+      name: data.name,
+      icon: selectedIcon,
+      color: UNIFIED_ELECTRIC_COLOR,
+      target: data.target,
+    });
+    reset();
+    onClose();
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <Field
+        {...register('name')}
+        type="text"
+        label={tr.habits.name}
+        placeholder={tr.habits.namePlaceholder}
+        error={errors.name?.message}
+      />
+
+      <Field
+        {...register('target', { valueAsNumber: true })}
+        type="number"
+        min={1}
+        max={31}
+        label={`${tr.habits.target} (${tr.habits.targetLabel})`}
+        error={errors.target?.message}
+      />
+
+      <div className="space-y-2">
+        <span className="block font-display text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-2)]">
+          {tr.habits.icon}
+        </span>
+        <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 p-2.5 border border-[var(--line-strong)] bg-[var(--raised)]">
+          {HABIT_ICONS.map((icon) => {
+            const label = icon.labels?.[language] || icon.label;
+            const active =
+              selectedIcon === icon.key || selectedIcon === icon.emoji;
+            return (
+              <button
+                key={icon.key}
+                type="button"
+                onClick={() => setSelectedIcon(icon.key)}
+                title={label}
+                aria-label={label}
+                aria-pressed={active}
+                className={[
+                  'flex items-center justify-center min-h-[40px] rounded-none border transition-all cursor-pointer',
+                  active
+                    ? 'border-[var(--electric)] bg-[var(--electric-fill)] text-[#FFFFFF] shadow-[0_0_10px_var(--glow-soft)]'
+                    : 'border-[var(--line)] bg-[var(--panel)] text-[var(--text-2)] hover:border-[var(--line-strong)] hover:text-[var(--text)]',
+                ].join(' ')}
+              >
+                <HabitIcon icon={icon.key} size={17} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--line)]">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            reset();
+            onClose();
+          }}
+        >
+          {tr.ui.cancel}
+        </Button>
+        <Button type="submit" variant="primary" size="sm">
+          {tr.ui.save}
+        </Button>
+      </div>
+    </form>
+  );
 }
 
+/**
+ * Add/Edit habit modal using sharp Field inputs and localized Lucide icon grid.
+ * No color picker: completed state is unified electric blue across all habits.
+ */
 export default function AddHabitModal({
   isOpen,
   onClose,
   onSave,
   editHabit,
   initialTarget = 30,
-  existingHabits,
 }: AddHabitModalProps) {
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
-
-  const defaultColor = getAutoColor(existingHabits, editHabit);
-
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    reset,
-    formState: { errors },
-  } = useForm<HabitFormData>({
-    resolver: zodResolver(habitSchema),
-    defaultValues: {
-      name: editHabit?.name || '',
-      icon: editHabit?.icon || HABIT_ICONS[0].emoji,
-      color: defaultColor,
-      target: initialTarget,
-    },
-  });
-
-  useEffect(() => {
-    if (isOpen) {
-      reset({
-        name: editHabit?.name || '',
-        icon: editHabit?.icon || HABIT_ICONS[0].emoji,
-        color: getAutoColor(existingHabits, editHabit),
-        target: initialTarget,
-      });
-    }
-  }, [isOpen, editHabit, initialTarget, reset, existingHabits]);
-
-  const selectedIcon = watch('icon');
-  const selectedColor = watch('color');
-
-  const onSubmit = (data: HabitFormData) => {
-    onSave(data);
-    reset();
-    onClose();
-  };
 
   return (
     <Modal
@@ -94,136 +182,15 @@ export default function AddHabitModal({
       title={editHabit ? tr.habits.editTitle : tr.habits.addTitle}
       size="md"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Name */}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-            {tr.habits.name}
-          </label>
-          <input
-            {...register('name')}
-            type="text"
-            placeholder={tr.habits.namePlaceholder}
-            className="w-full px-3 py-2 rounded-xl text-sm outline-none transition-colors"
-            style={{
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-bright)',
-              color: 'var(--text-primary)',
-            }}
-            aria-label={tr.habits.name}
-          />
-          {errors.name && (
-            <p className="text-xs mt-1" style={{ color: 'var(--accent-red)' }}>{errors.name.message}</p>
-          )}
-        </div>
-
-        {/* Target */}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-            {tr.habits.target}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              {...register('target', { valueAsNumber: true })}
-              type="number"
-              min={1}
-              max={31}
-              className="w-24 px-3 py-1.5 rounded-xl text-sm font-mono outline-none transition-colors"
-              style={{
-                background: 'var(--bg-secondary)',
-                border: '1px solid var(--border-bright)',
-                color: 'var(--electric)',
-              }}
-              aria-label={tr.habits.target}
-            />
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              {tr.habits.targetLabel}
-            </span>
-          </div>
-          {errors.target && (
-            <p className="text-xs mt-1" style={{ color: 'var(--accent-red)' }}>{errors.target.message}</p>
-          )}
-        </div>
-
-        {/* Icon Picker */}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-            {tr.habits.icon}
-          </label>
-          <div className="grid grid-cols-8 gap-1.5 p-2 rounded-xl" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}>
-            {HABIT_ICONS.map((icon) => {
-              const label = icon.labels?.[language] || icon.label;
-              return (
-                <button
-                  key={icon.key}
-                  type="button"
-                  onClick={() => setValue('icon', icon.key)}
-                  className={`
-                    flex items-center justify-center w-8 h-8 rounded-lg text-base
-                    transition-all border
-                    ${
-                      selectedIcon === icon.key || selectedIcon === icon.emoji
-                        ? 'border-[var(--electric)] bg-[var(--border-bright)] scale-110 shadow-[0_0_8px_var(--electric-muted)] text-[var(--electric)]'
-                        : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-subtle)]'
-                    }
-                  `}
-                  title={label}
-                  aria-label={label}
-                >
-                  <HabitIcon icon={icon.key} size={16} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Color Picker */}
-        <div>
-          <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-            {tr.habits.color}
-          </label>
-          <div className="flex gap-2 flex-wrap p-2 rounded-xl" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}>
-            {HABIT_COLORS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                onClick={() => setValue('color', color)}
-                className={`
-                  w-6 h-6 rounded-full transition-all
-                  ${
-                    selectedColor === color
-                      ? 'ring-2 ring-[var(--electric)] ring-offset-2 ring-offset-[var(--bg-card)] scale-110 shadow-[0_0_8px_var(--electric-muted)]'
-                      : 'hover:scale-105'
-                  }
-                `}
-                style={{ backgroundColor: color }}
-                aria-label={`Color ${color}`}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex justify-end gap-2 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
-          <button
-            type="button"
-            onClick={() => {
-              reset();
-              onClose();
-            }}
-            className="px-4 py-2 rounded-xl text-xs font-semibold transition-colors"
-            style={{ color: 'var(--text-secondary)', background: 'var(--border-subtle)' }}
-          >
-            {tr.ui.cancel}
-          </button>
-          <button
-            type="submit"
-            className="px-5 py-2 rounded-xl text-xs font-bold text-white transition-all bg-[var(--blue-button)] hover:opacity-90 shadow-[0_0_16px_var(--electric-muted)]"
-          >
-            {tr.ui.save}
-          </button>
-        </div>
-      </form>
+      <HabitFormBody
+        key={`${editHabit?.id ?? 'new'}-${String(isOpen)}`}
+        editHabit={editHabit}
+        initialTarget={initialTarget}
+        language={language}
+        tr={tr}
+        onSave={onSave}
+        onClose={onClose}
+      />
     </Modal>
   );
 }

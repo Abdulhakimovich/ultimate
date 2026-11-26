@@ -1,216 +1,372 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { Check, Calendar, ArrowRight } from 'lucide-react';
+import { useMemo } from 'react';
+import { Check, Flame, Info, Plus, Sparkles } from 'lucide-react';
 import type { Habit, HabitCompletion } from '@/lib/types';
 import { isHabitCompletedOnDate } from '@/lib/utils/calculations';
 import { toDateString } from '@/lib/utils/dates';
+import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
+import { formatDays } from '@/lib/utils/plural';
 import { triggerFeedback } from '@/lib/feedback';
-import { t } from '@/lib/i18n';
+import { t, type Language } from '@/lib/i18n';
+import { useProfileStore } from '@/store/profileStore';
+import HudPanel from '@/components/ui/HudPanel';
+import Ring from '@/components/ui/Ring';
+import IconSquare from '@/components/ui/IconSquare';
+import SegmentedBar from '@/components/ui/SegmentedBar';
+import Segmented from '@/components/ui/Segmented';
+import Button from '@/components/ui/Button';
 import HabitIcon from '@/components/ui/HabitIcon';
+import EmptyState from '@/components/ui/EmptyState';
 
 interface TodayViewProps {
   habits: Habit[];
   completions: HabitCompletion[];
   todayStr: string;
+  language: Language;
   onToggle: (habitId: string, dateStr: string) => void;
   onSwitchToGrid: () => void;
+  onAddHabit: () => void;
   tr: ReturnType<typeof t>;
 }
 
+/**
+ * Default phone (<768px) Today screen matching the electric-blue prototype:
+ * greeting header, 132px segmented Ring + Streak Stack, Atomic Habits nudge,
+ * 56px habit rows with 7-day electric dot strip and 44px check buttons, and mode toggle.
+ */
 export default function TodayView({
   habits,
   completions,
   todayStr,
+  language,
   onToggle,
   onSwitchToGrid,
+  onAddHabit,
   tr,
 }: TodayViewProps) {
-  // Generate last 7 days array (oldest to newest: ending today)
+  const profile = useProfileStore((s) => s.profile);
+
+  const today = useMemo(() => new Date(), []);
+
+  const yesterdayStr = useMemo(() => {
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    return toDateString(y);
+  }, []);
+
   const last7Days = useMemo(() => {
-    const days: { date: Date; dateStr: string; label: string; isToday: boolean }[] = [];
+    const days: { dateStr: string; label: string; isToday: boolean }[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const str = toDateString(d);
-      const dayIdx = (d.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
-      const label = tr.tracker.weekdays[dayIdx] || '';
+      const dayIdx = (d.getDay() + 6) % 7;
       days.push({
-        date: d,
-        dateStr: str,
-        label,
+        dateStr: toDateString(d),
+        label: tr.tracker.weekdays[dayIdx] || '',
         isToday: i === 0,
       });
     }
     return days;
   }, [tr]);
 
-  // Today stats
   const totalCount = habits.length;
   const completedTodayCount = habits.filter((h) =>
-    isHabitCompletedOnDate(completions, h.id, todayStr)
+    isHabitCompletedOnDate(completions, h.id, todayStr),
   ).length;
   const pct = totalCount > 0 ? Math.round((completedTodayCount / totalCount) * 100) : 0;
+  const remaining = habits.filter(
+    (h) => !isHabitCompletedOnDate(completions, h.id, todayStr),
+  );
+  const doneHabits = habits.filter((h) =>
+    isHabitCompletedOnDate(completions, h.id, todayStr),
+  );
+  const orderedHabits = [...remaining, ...doneHabits];
 
-  // Ring geometry
-  const radius = 34;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (pct / 100) * circumference;
+  const missedYesterday =
+    totalCount > 0 &&
+    habits.filter((h) => isHabitCompletedOnDate(completions, h.id, yesterdayStr)).length <
+      totalCount;
+
+  const heroStreak = useMemo(() => {
+    if (totalCount === 0) return 0;
+    let best = 0;
+    for (const h of habits) {
+      let streak = 0;
+      const check = new Date();
+      if (!isHabitCompletedOnDate(completions, h.id, todayStr)) {
+        check.setDate(check.getDate() - 1);
+      }
+      for (let i = 0; i < 120; i++) {
+        if (isHabitCompletedOnDate(completions, h.id, toDateString(check))) {
+          streak++;
+          check.setDate(check.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      best = Math.max(best, streak);
+    }
+    return best;
+  }, [habits, totalCount, completions, todayStr]);
+
+  const streakTarget = heroStreak < 7 ? 7 : heroStreak < 30 ? 30 : 100;
+  const daysToTarget = Math.max(0, streakTarget - heroStreak);
+  const filledBars =
+    streakTarget === 7
+      ? Math.min(7, heroStreak)
+      : Math.max(1, Math.min(7, Math.round((heroStreak / streakTarget) * 7)));
+
+  const greetingText = useMemo(() => {
+    const hour = today.getHours();
+    let g = tr.greeting.morning;
+    if (hour >= 12 && hour < 18) g = tr.greeting.afternoon;
+    else if (hour >= 18 || hour < 5) g = tr.greeting.evening;
+
+    const fullName = profile?.display_name?.trim() || '';
+    const firstName = fullName ? fullName.split(/\s+/)[0] : '';
+    return firstName ? `${g}, ${firstName}.` : `${g}.`;
+  }, [today, tr, profile?.display_name]);
+
+  const shortDate = useMemo(() => {
+    const locale = language === 'ru' ? 'ru-RU' : language === 'uz' ? 'uz-UZ' : 'en-US';
+    const wd = today.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '').toUpperCase();
+    const d = today.getDate();
+    const m = today.toLocaleDateString(locale, { month: 'short' }).replace('.', '').toUpperCase();
+    return `${wd} · ${d} ${m}`;
+  }, [today, language]);
 
   const handleToggle = (habitId: string) => {
     const isDone = isHabitCompletedOnDate(completions, habitId, todayStr);
-    triggerFeedback(!isDone ? 'check' : 'uncheck');
+    if (!isDone && remaining.length === 1) {
+      triggerFeedback('celebrate');
+    } else {
+      triggerFeedback(!isDone ? 'check' : 'uncheck');
+    }
     onToggle(habitId, todayStr);
   };
 
   return (
     <div className="space-y-4 md:hidden">
-      {/* Top Banner Card: Progress Ring + Summary & Toggle */}
-      <div className="cyber-card p-4 flex items-center justify-between gap-4 shadow-sm border border-[var(--border)] bg-[var(--bg-card)]">
-        <div className="flex items-center gap-3.5">
-          {/* Progress Ring */}
-          <div className="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
-              <circle
-                cx="40"
-                cy="40"
-                r={radius}
-                className="stroke-[var(--border)]"
-                strokeWidth="7"
-                fill="none"
-              />
-              <circle
-                cx="40"
-                cy="40"
-                r={radius}
-                stroke="var(--electric)"
-                strokeWidth="7"
-                fill="none"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                strokeLinecap="round"
-                className="transition-all duration-500 ease-out"
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="font-mono font-bold text-base text-[var(--electric)] tabular-nums">
-                {pct}%
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {tr.greeting?.todayView || 'Сегодня'}
-            </div>
-            <div className="text-base font-bold font-mono text-[var(--text-primary)]">
-              {completedTodayCount} / {totalCount}{' '}
-              <span className="text-xs font-normal text-[var(--text-secondary)] font-sans">
-                {tr.tracker.completed.toLowerCase()}
-              </span>
-            </div>
-          </div>
+      {/* Greeting + Date Eyebrow */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2.5 font-display text-xs font-semibold tracking-[0.16em] text-[var(--electric-text)]">
+          <span
+            aria-hidden="true"
+            className="inline-block w-[22px] h-[2px] bg-[var(--electric-fill)]"
+            style={{ boxShadow: '0 0 10px var(--glow)' }}
+          />
+          <span>{shortDate}</span>
         </div>
-
-        {/* Toggle to Full Grid Button */}
-        <button
-          type="button"
-          onClick={onSwitchToGrid}
-          className="clip-chamfer-btn flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold font-mono tracking-wide transition-all border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[var(--electric-glow)] text-[var(--text-primary)] active:scale-95"
-          aria-label={tr.greeting?.switchToGrid || 'Сетка месяца'}
-        >
-          <Calendar size={14} className="text-[var(--electric)]" />
-          <span>{tr.greeting?.monthView || 'Весь месяц'}</span>
-          <ArrowRight size={12} className="opacity-60" />
-        </button>
+        <h1 className="font-display text-[28px] font-semibold tracking-[-0.02em] leading-[1.12] text-[var(--text)]">
+          {greetingText}
+        </h1>
       </div>
 
-      {/* Habit Rows */}
-      <div className="space-y-2.5">
-        {habits.map((habit) => {
-          const habitColor = habit.color || 'var(--electric)';
-          const isDoneToday = isHabitCompletedOnDate(completions, habit.id, todayStr);
+      {/* Mode Switch + Add Habit CTA */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <Segmented
+          size="sm"
+          value="today"
+          ariaLabel={tr.greeting.todayView}
+          onChange={(val) => {
+            if (val === 'grid') onSwitchToGrid();
+          }}
+          options={[
+            { value: 'today', label: tr.greeting.todayView },
+            { value: 'grid', label: tr.greeting.monthView },
+          ]}
+        />
 
-          return (
-            <div
-              key={habit.id}
-              className="cyber-card p-4 border border-[var(--border)] bg-[var(--bg-card)] flex items-center justify-between gap-3 shadow-sm hover:border-[var(--border-bright)] transition-all"
-            >
-              {/* Left Column: Habit Info & 7-Day Dots */}
-              <div className="flex-1 min-w-0 pr-2">
-                <div className="flex items-center gap-2 mb-2.5">
-                  <div
-                    className="w-7 h-7 rounded-lg border flex items-center justify-center flex-shrink-0"
-                    style={{
-                      background: habitColor + '20',
-                      borderColor: habitColor + '40',
-                      color: habitColor,
-                    }}
-                  >
-                    <HabitIcon icon={habit.icon} size={15} />
-                  </div>
-                  <span className="font-semibold text-sm truncate text-[var(--text-primary)]">
-                    {habit.name}
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={onAddHabit}
+          leftIcon={<Plus size={15} />}
+        >
+          {tr.tracker.addHabit}
+        </Button>
+      </div>
+
+      {totalCount === 0 ? (
+        <EmptyState
+          title={tr.tracker.noHabits}
+          description={tr.tracker.noHabitsDesc}
+          actionLabel={tr.tracker.addHabit}
+          onAction={onAddHabit}
+          secondaryLabel={tr.tracker.howItWorks}
+          secondaryHref="/instruction"
+        />
+      ) : (
+        <>
+          {/* Compact Chamfered Ring + Streak Card */}
+          <HudPanel chamfer="md" glow innerClassName="p-5 flex items-center gap-5">
+            <Ring
+              percentage={pct}
+              size={132}
+              strokeWidth={11}
+              label={tr.greeting.todayView.toUpperCase()}
+              centerNode={
+                <>
+                  {completedTodayCount}
+                  <span className="text-lg font-normal text-[var(--muted)]">
+                    /{totalCount}
                   </span>
-                </div>
+                </>
+              }
+            />
 
-                {/* 7-Day Dot Strip */}
-                <div className="flex items-center gap-2">
-                  {last7Days.map((day) => {
-                    const done = isHabitCompletedOnDate(completions, habit.id, day.dateStr);
-                    return (
-                      <div
-                        key={day.dateStr}
-                        className="flex flex-col items-center gap-1"
-                        title={`${day.dateStr}: ${done ? 'Done' : 'Incomplete'}`}
-                      >
-                        <div
-                          className={`w-4 h-4 rounded-md flex items-center justify-center transition-all ${
-                            day.isToday ? 'ring-1 ring-[var(--electric)] ring-offset-1 ring-offset-[var(--bg-card)]' : ''
-                          }`}
-                          style={{
-                            background: done ? habitColor : 'var(--bg-elevated)',
-                            border: done ? 'none' : '1px solid var(--border)',
-                          }}
-                        >
-                          {done && <Check size={10} className="text-white stroke-[3]" />}
-                        </div>
-                        <span className="text-xs font-mono text-[var(--text-muted)]">
-                          {day.label}
-                        </span>
-                      </div>
-                    );
-                  })}
+            <div className="flex-1 min-w-0 space-y-3">
+              <div className="flex items-center gap-3">
+                <IconSquare size="lg">
+                  <Flame size={20} className="animate-flame" />
+                </IconSquare>
+                <div className="min-w-0">
+                  <div className="font-display text-3xl font-bold tabular-nums leading-none text-[var(--text)]">
+                    {heroStreak}
+                  </div>
+                  <div className="font-display text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-2)] mt-1">
+                    {tr.tracker.dayStreakLabel}
+                  </div>
                 </div>
               </div>
 
-              {/* Right Column: 48px Check Button */}
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={isDoneToday}
-                aria-label={`${habit.name}: ${isDoneToday ? tr.tracker.cellDone : tr.tracker.checkHabit}`}
-                onClick={() => handleToggle(habit.id)}
-                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-xl flex items-center justify-center cursor-pointer transition-all active:scale-90 shadow-sm"
-                style={{
-                  background: isDoneToday ? habitColor : 'var(--bg-elevated)',
-                  border: isDoneToday ? `2px solid ${habitColor}` : '2px solid var(--border)',
-                  boxShadow: isDoneToday ? `0 0 14px ${habitColor}66` : 'none',
-                }}
-              >
-                {isDoneToday ? (
-                  <Check size={22} className="text-white stroke-[3] animate-check-pop" />
-                ) : (
-                  <div
-                    className="w-4 h-4 rounded-md border-2 border-dashed opacity-40"
-                    style={{ borderColor: habitColor }}
-                  />
-                )}
-              </button>
+              <SegmentedBar filled={filledBars} segments={7} size="sm" />
+
+              <p className="text-xs text-[var(--text-2)] leading-snug">
+                {daysToTarget > 0
+                  ? `${formatDays(daysToTarget, language)} ${tr.tracker.daysToMilestone} ${streakTarget}`
+                  : tr.tracker.milestoneReached}
+              </p>
             </div>
-          );
-        })}
-      </div>
+          </HudPanel>
+
+          {/* Never miss twice / All done nudge */}
+          <div className="flex items-center gap-3 border border-[var(--line-strong)] bg-[var(--glow-soft)] px-3.5 py-2.5 text-xs">
+            {remaining.length === 0 ? (
+              <>
+                <Sparkles size={16} className="shrink-0 text-[var(--electric-text)]" />
+                <span className="text-[var(--text-2)]">
+                  {tr.tracker.perfectDayBanner}{' '}
+                  <strong className="font-semibold text-[var(--text)]">
+                    {tr.tracker.perfectDayBold}
+                  </strong>
+                </span>
+              </>
+            ) : (
+              <>
+                <Info size={16} className="shrink-0 text-[var(--electric-text)]" />
+                <span className="text-[var(--text-2)]">
+                  {missedYesterday
+                    ? tr.tracker.neverMissTwice
+                    : tr.greeting.encouragement}{' '}
+                  <strong className="font-semibold text-[var(--text)]">
+                    {tr.tracker.neverMissTwiceBold}
+                  </strong>
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* UP NEXT / Habit List Rows */}
+          <section className="space-y-2.5" aria-label={tr.tracker.habits}>
+            <div className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+              {remaining.length > 0
+                ? `${tr.tracker.upNext} · ${remaining.length} ${tr.tracker.left}`
+                : tr.tracker.allHabitsDone}
+            </div>
+
+            <div className="space-y-2">
+              {orderedHabits.map((habit) => {
+                const isDoneToday = isHabitCompletedOnDate(
+                  completions,
+                  habit.id,
+                  todayStr,
+                );
+                const displayName = getHabitDisplayName(habit, language);
+
+                return (
+                  <div
+                    key={habit.id}
+                    className="flex items-center justify-between gap-3 min-h-[60px] border border-[var(--line)] bg-[var(--panel)] px-3 py-2.5"
+                  >
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <IconSquare size="sm">
+                          <HabitIcon icon={habit.icon} size={15} />
+                        </IconSquare>
+                        <span className="truncate text-sm font-medium text-[var(--text)]">
+                          {displayName}
+                        </span>
+                      </div>
+
+                      {/* 7-day unified electric-blue strip */}
+                      <div className="flex items-center gap-1.5">
+                        {last7Days.map((day) => {
+                          const done = isHabitCompletedOnDate(
+                            completions,
+                            habit.id,
+                            day.dateStr,
+                          );
+                          return (
+                            <div
+                              key={day.dateStr}
+                              className="flex flex-col items-center gap-0.5"
+                              title={`${day.dateStr}`}
+                            >
+                              <span
+                                className="flex w-4 h-4 items-center justify-center rounded-none"
+                                style={{
+                                  background: done ? 'var(--electric-fill)' : 'var(--off)',
+                                  border: day.isToday
+                                    ? '1.5px solid var(--electric-text)'
+                                    : done
+                                      ? '0'
+                                      : '1px solid var(--line)',
+                                }}
+                              >
+                                {done && <Check size={10} strokeWidth={3} className="text-[#FFFFFF]" />}
+                              </span>
+                              <span className="text-xs leading-none text-[var(--muted)]">
+                                {day.label}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 44px touch check button */}
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isDoneToday}
+                      aria-label={`${displayName}: ${isDoneToday ? tr.tracker.cellDone : tr.tracker.checkHabit}`}
+                      onClick={() => handleToggle(habit.id)}
+                      className="flex w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 items-center justify-center cursor-pointer active:scale-90 transition-transform"
+                    >
+                      <span
+                        className="flex w-[26px] h-[26px] items-center justify-center rounded-none transition-all"
+                        style={{
+                          background: isDoneToday ? 'var(--electric-fill)' : 'var(--off)',
+                          border: isDoneToday
+                            ? '0'
+                            : '1.5px solid var(--line-strong)',
+                          boxShadow: isDoneToday ? '0 0 12px var(--glow)' : 'none',
+                        }}
+                      >
+                        {isDoneToday && (
+                          <Check size={16} strokeWidth={3} className="text-[#FFFFFF]" />
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

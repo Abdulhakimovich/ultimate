@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { triggerFeedback } from '@/lib/feedback';
 
@@ -13,32 +13,17 @@ export interface HabitCellProps {
   isFuture?: boolean;
   habitName: string;
   dateStr: string;
+  /** Retained for signature compatibility; completed state always uses electric fill. */
   habitColor?: string;
   color?: string;
   onToggle: () => void;
   disabled?: boolean;
 }
 
-function getLuminance(color: string): number {
-  if (!color || color.startsWith('var(')) return 0.2;
-  const clean = color.replace('#', '');
-  if (clean.length === 3) {
-    const r = parseInt(clean[0] + clean[0], 16) / 255;
-    const g = parseInt(clean[1] + clean[1], 16) / 255;
-    const b = parseInt(clean[2] + clean[2], 16) / 255;
-    const [rl, gl, bl] = [r, g, b].map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
-    return rl * 0.2126 + gl * 0.7152 + bl * 0.0722;
-  }
-  if (clean.length === 6) {
-    const r = parseInt(clean.substring(0, 2), 16) / 255;
-    const g = parseInt(clean.substring(2, 4), 16) / 255;
-    const b = parseInt(clean.substring(4, 6), 16) / 255;
-    const [rl, gl, bl] = [r, g, b].map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
-    return rl * 0.2126 + gl * 0.7152 + bl * 0.0722;
-  }
-  return 0.2;
-}
-
+/**
+ * Sharp 22px habit check cell (44px touch hit target) with unified electric-blue check
+ * and 2px horizontal streak connectors. Never uses red for missed or future states.
+ */
 export default function HabitCell({
   checked,
   linkL = false,
@@ -48,34 +33,79 @@ export default function HabitCell({
   isFuture = false,
   habitName,
   dateStr,
-  habitColor,
-  color,
   onToggle,
   disabled = false,
 }: HabitCellProps) {
-  const activeColor = color || habitColor || 'var(--blue)';
-  const checkColor = getLuminance(activeColor) > 0.42 ? '#0A1428' : '#FFFFFF';
-  const stateLabel = checked ? 'Done' : isFuture ? 'Upcoming' : isPast ? 'Missed' : 'Not recorded';
+  const [popping, setPopping] = useState(false);
+
+  const stateLabel = checked
+    ? 'Done'
+    : isFuture
+      ? 'Upcoming'
+      : isPast
+        ? 'Not done'
+        : 'Pending';
 
   const handleToggle = () => {
     if (disabled || isFuture) return;
+    if (!checked) {
+      setPopping(true);
+      setTimeout(() => setPopping(false), 180);
+    }
     triggerFeedback(!checked ? 'check' : 'uncheck');
     onToggle();
   };
 
+  let boxStyle: React.CSSProperties;
+  if (checked && isToday) {
+    boxStyle = {
+      background: 'var(--electric-fill)',
+      border: '0',
+      outline: '2px solid var(--electric-text)',
+      outlineOffset: '2px',
+      boxShadow: '0 0 14px var(--glow)',
+    };
+  } else if (checked) {
+    boxStyle = {
+      background: 'var(--electric-fill)',
+      border: '0',
+      boxShadow: '0 0 10px var(--glow-soft)',
+    };
+  } else if (isToday) {
+    boxStyle = {
+      background: 'var(--glow-soft)',
+      border: '1.5px solid var(--electric-fill)',
+      boxShadow: '0 0 12px var(--glow-soft)',
+    };
+  } else if (isFuture) {
+    boxStyle = {
+      background: 'transparent',
+      border: '1px dashed var(--line)',
+    };
+  } else {
+    boxStyle = {
+      background: 'var(--off)',
+      border: '1px solid var(--line)',
+    };
+  }
+
   return (
-    <div className={`relative flex items-center justify-center h-12 w-full ${isToday ? 'bg-[var(--blue-soft)]' : ''}`}>
-      {/* Streak connectors */}
+    <div
+      className={`relative flex items-center justify-center h-[52px] w-full ${
+        isToday ? 'bg-[var(--glow-soft)]' : ''
+      }`}
+    >
+      {/* Horizontal 2px electric streak connectors */}
       {checked && linkL && (
-        <div
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] w-1/2 pointer-events-none z-0"
-          style={{ background: activeColor, opacity: 0.55 }}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-[2px] w-1/2 z-0 bg-[var(--electric)] opacity-55"
         />
       )}
       {checked && linkR && (
-        <div
-          className="absolute right-0 top-1/2 -translate-y-1/2 h-[2px] w-1/2 pointer-events-none z-0"
-          style={{ background: activeColor, opacity: 0.55 }}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 h-[2px] w-1/2 z-0 bg-[var(--electric)] opacity-55"
         />
       )}
 
@@ -84,50 +114,27 @@ export default function HabitCell({
         role="checkbox"
         aria-checked={checked}
         aria-label={`${habitName}, ${dateStr}: ${stateLabel}`}
-        disabled={disabled}
+        disabled={disabled || isFuture}
         onClick={handleToggle}
-        onKeyDown={(e) => {
-          if (e.key === ' ' || e.key === 'Enter') {
-            e.preventDefault();
-            handleToggle();
-          }
-        }}
-        className={`
-          relative z-10 w-[24px] h-[24px] rounded-[5px] flex items-center justify-center
-          transition-all duration-150 focus-visible:ring-2 focus-visible:ring-[var(--blue)]
-          touch-manipulation select-none
-          before:content-[''] before:absolute before:-inset-2 before:min-w-[40px] before:min-h-[40px] before:pointer-events-auto
-          ${isFuture ? 'cursor-default' : 'cursor-pointer active:scale-90'}
-        `}
-        style={{
-          background: checked
-            ? activeColor
-            : isToday
-            ? 'var(--blue-soft)'
-            : isFuture
-            ? 'transparent'
-            : 'var(--off)',
-          border: checked
-            ? `1.5px solid ${activeColor}`
-            : isToday
-            ? '1.5px solid var(--blue)'
-            : isFuture
-            ? '1px dashed var(--line)'
-            : '1px solid var(--line)',
-          boxShadow: checked
-            ? `0 0 12px ${activeColor}80`
-            : isToday
-            ? '0 0 10px var(--blue-glow)'
-            : 'none',
-        }}
+        className={[
+          'relative z-10 w-[22px] h-[22px] rounded-none flex items-center justify-center transition-all duration-150 touch-manipulation select-none',
+          'before:content-[""] before:absolute before:-inset-[11px] before:min-w-[44px] before:min-h-[44px]',
+          isFuture
+            ? 'cursor-default opacity-65'
+            : 'cursor-pointer hover:border-[var(--electric)] active:scale-90',
+          popping ? 'animate-cell-pop' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        style={boxStyle}
       >
-        {checked ? (
+        {checked && (
           <Check
             size={13}
-            className="animate-check-pop stroke-[3]"
-            style={{ color: checkColor }}
+            strokeWidth={3}
+            className={`text-[#FFFFFF] ${popping ? 'animate-check-pop' : ''}`}
           />
-        ) : null}
+        )}
       </button>
     </div>
   );
