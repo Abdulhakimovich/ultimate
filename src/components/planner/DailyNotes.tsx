@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { usePlannerStore } from '@/store/plannerStore';
 
 interface DailyNotesProps {
@@ -10,45 +10,53 @@ interface DailyNotesProps {
   values: string[];
 }
 
-export default function DailyNotes({ title, dateStr, field, values }: DailyNotesProps) {
-  const [localValues, setLocalValues] = useState<string[]>(
-    values.length >= 4 ? values : [...values, ...Array(4 - values.length).fill('')]
+function normalizeFour(values: string[]): string[] {
+  return values.length >= 4
+    ? values.slice(0, 4)
+    : [...values, ...Array(4 - values.length).fill('')];
+}
+
+/**
+ * 4-line sharp reflection section inside DayColumn (Notes / Improvements / Gratitude).
+ */
+export default function DailyNotes({
+  title,
+  dateStr,
+  field,
+  values,
+}: DailyNotesProps) {
+  const [localValues, setLocalValues] = useState<string[]>(() =>
+    normalizeFour(values),
   );
   const updateEntry = usePlannerStore((s) => s.updateEntry);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    const vals = values.length >= 4 ? values : [...values, ...Array(4 - values.length).fill('')];
-    if (vals.some((v, idx) => v !== localValues[idx])) {
-      setLocalValues(vals);
-    }
-  }, [values, localValues]);
-
   const handleChange = useCallback(
     (index: number, value: string) => {
-      const newValues = [...localValues];
-      newValues[index] = value;
-      setLocalValues(newValues);
+      setLocalValues((prev) => {
+        const next = [...prev];
+        next[index] = value;
 
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => {
-        updateEntry(dateStr, field, newValues);
-      }, 500);
+        if (debounceRef.current) clearTimeout(debounceRef.current);
+        debounceRef.current = setTimeout(() => {
+          updateEntry(dateStr, field, next);
+        }, 450);
+
+        return next;
+      });
     },
-    [localValues, dateStr, field, updateEntry],
+    [dateStr, field, updateEntry],
   );
 
   return (
-    <div className="mt-1.5">
-      <div
-        className="text-xs font-mono font-semibold text-center mb-1 rounded py-0.5 tracking-wide bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border)]"
-      >
+    <div className="space-y-1.5">
+      <div className="font-display text-xs font-semibold uppercase tracking-[0.08em] px-2 py-1 bg-[var(--raised)] border border-[var(--line)] text-[var(--text-2)]">
         {title}
       </div>
-      <div className="space-y-0.5">
-        {localValues.slice(0, 4).map((val, i) => (
+      <div className="space-y-1">
+        {localValues.map((val, i) => (
           <div key={i} className="flex items-center gap-1.5 px-1">
-            <span className="text-xs font-mono w-3.5 shrink-0 text-[var(--text-muted)]">
+            <span className="font-display text-xs font-semibold tabular-nums w-4 shrink-0 text-[var(--muted)]">
               {i + 1}.
             </span>
             <input
@@ -56,7 +64,7 @@ export default function DailyNotes({ title, dateStr, field, values }: DailyNotes
               value={val}
               onChange={(e) => handleChange(i, e.target.value)}
               placeholder="..."
-              className="flex-1 text-xs bg-transparent border-b border-transparent hover:border-[var(--line-strong)] focus:border-[var(--electric)] text-[var(--text-primary)] outline-none py-0.5 placeholder:text-[var(--text-muted)] transition-colors"
+              className="flex-1 min-w-0 text-xs bg-transparent border-b border-[var(--line)] focus:border-[var(--electric)] text-[var(--text)] outline-none py-1 placeholder:text-[var(--muted)] transition-colors"
               aria-label={`${title} (${i + 1})`}
             />
           </div>

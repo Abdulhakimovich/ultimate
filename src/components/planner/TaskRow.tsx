@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { Trash2 } from 'lucide-react';
 import Checkbox from '@/components/ui/Checkbox';
 import { useLanguageStore } from '@/store/languageStore';
@@ -16,6 +15,10 @@ interface TaskRowProps {
   onDelete: () => void;
 }
 
+/**
+ * Sharp-edged task row with electric completion highlight, strikethrough text, inline editing,
+ * and danger-colored delete trigger.
+ */
 export default function TaskRow({
   text,
   completed,
@@ -59,16 +62,18 @@ export default function TaskRow({
   );
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: -4 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: 20 }}
-      className="group flex items-center gap-2 px-2 py-1.5 rounded-lg transition-all duration-200"
+    <div
+      className="group flex items-center gap-2.5 px-2.5 py-2 rounded-none border transition-colors"
       style={
         completed
-          ? { background: 'var(--electric-glow)', border: '1px solid var(--border-bright)' }
-          : { background: 'transparent', border: '1px solid transparent' }
+          ? {
+              background: 'var(--glow-soft)',
+              borderColor: 'var(--line-strong)',
+            }
+          : {
+              background: 'var(--raised)',
+              borderColor: 'var(--line)',
+            }
       }
     >
       <Checkbox
@@ -86,35 +91,38 @@ export default function TaskRow({
           onChange={(e) => setEditText(e.target.value)}
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
-          className="flex-1 bg-transparent border-b text-xs text-text-primary outline-none py-0.5"
-          style={{ borderColor: 'var(--electric)' }}
+          className="flex-1 min-w-0 bg-transparent border-b border-[var(--electric)] text-xs text-[var(--text)] outline-none py-0.5"
           aria-label={tr.ui.edit}
         />
       ) : (
-        <span
-          onClick={() => setIsEditing(true)}
-          className="flex-1 text-xs cursor-text truncate transition-colors"
+        <button
+          type="button"
+          onClick={() => {
+            setEditText(text);
+            setIsEditing(true);
+          }}
+          className="flex-1 min-w-0 text-left text-xs leading-snug break-words cursor-text"
           style={
             completed
-              ? { textDecoration: 'line-through', color: 'var(--text-secondary)', opacity: 0.7 }
-              : { color: 'var(--text-primary)' }
+              ? {
+                  textDecoration: 'line-through',
+                  color: 'var(--muted)',
+                }
+              : { color: 'var(--text)' }
           }
         >
           {text}
-        </span>
+        </button>
       )}
 
       <button
         type="button"
         onClick={onDelete}
-        className="opacity-0 group-hover:opacity-100 p-0.5 rounded transition-all"
-        style={{ color: 'var(--text-secondary)' }}
-        onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--accent-red)'; }}
-        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--text-secondary)'; }}
+        className="shrink-0 p-1 text-[var(--muted)] sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:text-[var(--danger)] transition-all cursor-pointer"
         aria-label={tr.ui.delete}
       >
-        <Trash2 size={12} />
+        <Trash2 size={13} />
       </button>
-    </motion.div>
+    </div>
   );
 }

@@ -1,37 +1,43 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Printer } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Calendar as CalendarIcon,
+  Printer,
+} from 'lucide-react';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
 import { toDateString, isToday, formatDotDate } from '@/lib/utils/dates';
-import EmptyStateIllustration from '@/components/ui/EmptyStateIllustration';
+import HudPanel from '@/components/ui/HudPanel';
+import Button from '@/components/ui/Button';
+import Skeleton from '@/components/ui/Skeleton';
 import WeeklySummaryHeader from './WeeklySummaryHeader';
 import DayColumn from './DayColumn';
 
+/**
+ * Weekly Planner container:
+ * - Sharp HUD week navigator with Print/Export PDF button
+ * - Single-row WeeklySummaryHeader + compact 7-day habit grid
+ * - Mobile (<768px): 7 single-day tab selector + 1 column
+ * - Desktop: responsive multi-col up to 7 equal columns at >=1280px (and on print)
+ */
 export default function WeeklyPlannerView() {
-  const weekDays         = usePlannerStore((s) => s.weekDays);
-  const currentWeekStart = usePlannerStore((s) => s.currentWeekStart);
-  const tasksByDate      = usePlannerStore((s) => s.tasksByDate);
-  const loadWeekData     = usePlannerStore((s) => s.loadWeekData);
-  const navigateWeek     = usePlannerStore((s) => s.navigateWeek);
-  const isLoading        = usePlannerStore((s) => s.isLoading);
+  const weekDays = usePlannerStore((s) => s.weekDays);
+  const loadWeekData = usePlannerStore((s) => s.loadWeekData);
+  const navigateWeek = usePlannerStore((s) => s.navigateWeek);
+  const isLoading = usePlannerStore((s) => s.isLoading);
 
-  const loadHabits       = useHabitsStore((s) => s.loadHabits);
-  const loadCompletions  = useHabitsStore((s) => s.loadCompletions);
+  const loadHabits = useHabitsStore((s) => s.loadHabits);
+  const loadCompletions = useHabitsStore((s) => s.loadCompletions);
 
-  const language         = useLanguageStore((s) => s.language);
-  const tr               = t(language);
+  const language = useLanguageStore((s) => s.language);
+  const tr = t(language);
 
-  // Selected Day Index for Mobile View (Default to Today if in current week, else 0)
-  const [selectedMobileDay, setSelectedMobileDay] = useState(0);
-
-  const isWeekEmpty = useMemo(() => {
-    return weekDays.every((d) => (tasksByDate[toDateString(d)] || []).length === 0);
-  }, [weekDays, tasksByDate]);
+  const [selectedMobileIdx, setSelectedMobileIdx] = useState<number | null>(null);
 
   useEffect(() => {
     loadHabits();
@@ -39,169 +45,162 @@ export default function WeeklyPlannerView() {
   }, [loadHabits, loadWeekData]);
 
   useEffect(() => {
-    if (weekDays.length > 0) {
-      const todayIdx = weekDays.findIndex((d) => isToday(d));
-      setSelectedMobileDay(todayIdx !== -1 ? todayIdx : 0);
-
-      const months = new Set(
-        weekDays.map((d) => `${d.getFullYear()}-${d.getMonth() + 1}`)
-      );
-      months.forEach((m) => {
-        const [y, mo] = m.split('-').map(Number);
-        loadCompletions(y, mo);
-      });
-    }
+    if (weekDays.length === 0) return;
+    const months = new Set(
+      weekDays.map((d) => `${d.getFullYear()}-${d.getMonth() + 1}`),
+    );
+    months.forEach((m) => {
+      const [y, mo] = m.split('-').map(Number);
+      loadCompletions(y, mo);
+    });
   }, [weekDays, loadCompletions]);
 
   if (isLoading || weekDays.length === 0) {
     return (
-      <div className="space-y-4 max-w-[1440px] mx-auto">
-        <div className="h-[200px] rounded-2xl skeleton-shimmer" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+      <div className="space-y-5">
+        <Skeleton height={56} />
+        <Skeleton height={220} />
+        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-7 gap-3.5">
           {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="h-[400px] rounded-2xl skeleton-shimmer" />
+            <Skeleton key={i} height={360} />
           ))}
         </div>
       </div>
     );
   }
 
+  const todayIdx = weekDays.findIndex((d) => isToday(d));
+  const activeMobileIdx =
+    selectedMobileIdx !== null
+      ? Math.min(selectedMobileIdx, weekDays.length - 1)
+      : todayIdx !== -1
+        ? todayIdx
+        : 0;
+
   const weekRangeLabel = `${formatDotDate(weekDays[0])} — ${formatDotDate(weekDays[6])}`;
 
+  const handleNavigate = (dir: 'prev' | 'next') => {
+    setSelectedMobileIdx(null);
+    navigateWeek(dir);
+  };
+
   return (
-    <div className="space-y-4 max-w-[1440px] mx-auto pb-12">
-      {/* 1. Week Navigation Bar */}
-      <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl surface-card">
-        <button
-          onClick={() => navigateWeek('prev')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:bg-[var(--bg-elevated)]"
-          style={{ color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+    <div className="space-y-5 pb-8">
+      {/* Week Navigation Bar */}
+      <HudPanel className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 flex-wrap no-print">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => handleNavigate('prev')}
+          leftIcon={<ChevronLeft size={15} />}
           aria-label={tr.ui.prev}
         >
-          <ChevronLeft size={15} />
           <span className="hidden sm:inline">{tr.ui.prev}</span>
-        </button>
+        </Button>
 
         <div className="flex items-center gap-2">
-          <CalendarIcon size={15} style={{ color: 'var(--electric)' }} />
-          <h2 className="text-xs sm:text-sm font-mono font-bold tracking-wide" style={{ color: 'var(--text-primary)' }}>
+          <CalendarIcon size={15} className="text-[var(--electric-text)]" />
+          <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.1em] tabular-nums text-[var(--text)]">
             {weekRangeLabel}
-          </h2>
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Print / Export PDF Worksheet Button */}
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => window.print()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:bg-[var(--bg-elevated)]"
-            style={{
-              color: 'var(--electric)',
-              border: '1px solid var(--border-bright)',
-              background: 'var(--electric-glow)',
-            }}
+            leftIcon={<Printer size={15} />}
             title={tr.planner.printWeeklyReview}
             aria-label={tr.planner.printWeeklyReview}
           >
-            <Printer size={14} />
             <span className="hidden md:inline">{tr.planner.printWeeklyReview}</span>
-          </button>
+          </Button>
 
-          <button
-            onClick={() => navigateWeek('next')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:bg-[var(--bg-elevated)]"
-            style={{ color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleNavigate('next')}
+            rightIcon={<ChevronRight size={15} />}
             aria-label={tr.ui.next}
           >
             <span className="hidden sm:inline">{tr.ui.next}</span>
-            <ChevronRight size={15} />
-          </button>
+          </Button>
         </div>
-      </div>
+      </HudPanel>
 
-      {/* Printable Sheet Header (Visible ONLY when printing or saving as PDF) */}
+      {/* Print Sheet Header */}
       <div className="print-show pb-3 mb-2 border-b border-gray-300">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold font-display tracking-tight text-gray-900">
+            <h1 className="text-xl font-bold font-display text-gray-900">
               {tr.planner.weeklyReviewTitle}
             </h1>
             <p className="text-xs text-gray-600 mt-0.5">
               {tr.planner.offlineJournalPrompt} • {weekRangeLabel}
             </p>
           </div>
-          <div className="text-right text-xs text-gray-500 font-mono">
+          <div className="text-right text-xs text-gray-500 tabular-nums">
             {formatDotDate(new Date())}
           </div>
         </div>
       </div>
 
-      {/* 2. Summary Header Card */}
+      {/* Summary Strip + Compact 7-day Habit Overview */}
       <WeeklySummaryHeader />
 
-      {/* Show illustration at most once, and only if the whole week is empty */}
-      {isWeekEmpty && (
-        <div className="surface-card p-6 rounded-2xl flex flex-col items-center justify-center text-center border border-dashed border-[var(--border)]">
-          <EmptyStateIllustration
-            variant="planner"
-            title={tr.planner.weekNoTasks || tr.planner.noTasks}
-            actionLabel={tr.planner.addTask}
-            onAction={() => {
-              const target = weekDays.find((d) => isToday(d)) || weekDays[0];
-              if (target) {
-                usePlannerStore.getState().addTask(toDateString(target), tr.planner.newTaskPlaceholder);
-              }
-            }}
-          />
-        </div>
-      )}
-
-      {/* 3. Mobile View: Responsive Day Pill Selector */}
-      <div className="sm:hidden no-print">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2">
+      {/* Mobile View (<768px): Single-Day Tab Selector */}
+      <div className="md:hidden no-print space-y-3">
+        <div className="grid grid-cols-7 gap-1">
           {weekDays.map((day, idx) => {
-            const isSelected = selectedMobileDay === idx;
+            const isSelected = activeMobileIdx === idx;
             const today = isToday(day);
+            const isWeekend = idx >= 5;
             return (
               <button
                 key={toDateString(day)}
-                onClick={() => setSelectedMobileDay(idx)}
-                className={`flex-1 py-2 px-2.5 rounded-xl text-center text-xs font-bold transition-all border ${
+                type="button"
+                onClick={() => setSelectedMobileIdx(idx)}
+                className={[
+                  'min-h-[48px] flex flex-col items-center justify-center rounded-none border transition-colors cursor-pointer',
                   isSelected
-                    ? 'bg-[#0A5FD6] text-white border-[#0A5FD6] shadow-md'
+                    ? 'bg-[var(--electric-fill)] border-[var(--electric)] text-[#FFFFFF] shadow-[0_0_12px_var(--glow-soft)]'
                     : today
-                    ? 'bg-[var(--electric-glow)] text-[var(--electric)] border-[var(--border-bright)]'
-                    : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border)]'
-                }`}
+                      ? 'bg-[var(--glow-soft)] border-[var(--electric)] text-[var(--electric-text)]'
+                      : 'bg-[var(--panel)] border-[var(--line)] text-[var(--text-2)]',
+                ].join(' ')}
               >
-                <div className="text-xs uppercase font-mono">{tr.tracker.weekdays[idx]}</div>
-                <div className="text-xs font-mono">{day.getDate()}</div>
+                <span
+                  className="font-display text-xs font-semibold uppercase leading-none"
+                  style={
+                    !isSelected && !today && isWeekend
+                      ? { color: 'var(--weekend)' }
+                      : undefined
+                  }
+                >
+                  {tr.tracker.weekdays[idx]}
+                </span>
+                <span className="font-display text-xs font-bold tabular-nums mt-1 leading-none">
+                  {day.getDate()}
+                </span>
               </button>
             );
           })}
         </div>
 
-        {/* Selected Single Day Card for Mobile */}
-        <div className="mt-2">
-          <DayColumn
-            key={`mobile-${toDateString(weekDays[selectedMobileDay])}`}
-            date={weekDays[selectedMobileDay]}
-            dayIndex={selectedMobileDay}
-          />
-        </div>
+        <DayColumn
+          key={`mobile-${toDateString(weekDays[activeMobileIdx])}`}
+          date={weekDays[activeMobileIdx]}
+          dayIndex={activeMobileIdx}
+        />
       </div>
 
-      {/* 4. Desktop View: 7 Full-Width Day Columns (and always used for print) */}
-      <motion.div
-        key={currentWeekStart.toISOString()}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22 }}
-        className="hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3 planner-print-grid"
-      >
+      {/* Desktop View (7 columns on xl / print, 3-4 cols on tablet md-lg) */}
+      <div className="hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3.5 planner-print-grid">
         {weekDays.map((day, i) => (
           <DayColumn key={toDateString(day)} date={day} dayIndex={i} />
         ))}
-      </motion.div>
+      </div>
     </div>
   );
 }

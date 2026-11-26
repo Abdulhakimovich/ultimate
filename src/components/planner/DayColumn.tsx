@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useCallback, useRef } from 'react';
-import { AnimatePresence } from 'framer-motion';
 import { Plus, ChevronDown, BookOpen } from 'lucide-react';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useLanguageStore } from '@/store/languageStore';
@@ -9,38 +8,43 @@ import { t } from '@/lib/i18n';
 import { isToday, formatDotDate, toDateString } from '@/lib/utils/dates';
 import { calculateTaskStats } from '@/lib/utils/calculations';
 import { triggerFeedback } from '@/lib/feedback';
-import DonutRing from '@/components/ui/DonutRing';
+import HudPanel from '@/components/ui/HudPanel';
+import Ring from '@/components/ui/Ring';
+import Tag from '@/components/ui/Tag';
 import TaskRow from './TaskRow';
 import DailyNotes from './DailyNotes';
 
 interface DayColumnProps {
   date: Date;
-  dayIndex: number; // 0=Mon ... 6=Sun
+  /** Mon=0 ... Sun=6 */
+  dayIndex: number;
 }
 
-const RING_COLOR_VALUES = [
-  'var(--electric)', 'var(--blue-mid)', 'var(--accent-purple)', 'var(--accent-green)', 'var(--blue-neon)', 'var(--accent-gold)', 'var(--accent-orange)',
-];
-
+/**
+ * Day card in the Weekly Planner:
+ * HUD panel (electric outline when today), 56px segmented progress Ring,
+ * task list with one quiet empty line and one compact + Add task button,
+ * plus collapsible Daily reflection (open by default for today only).
+ */
 export default function DayColumn({ date, dayIndex }: DayColumnProps) {
-  const dateStr    = toDateString(date);
-  const tasks      = usePlannerStore((s) => s.tasksByDate[dateStr] || []);
-  const entry      = usePlannerStore((s) => s.entriesByDate[dateStr]);
-  const addTask    = usePlannerStore((s) => s.addTask);
+  const dateStr = toDateString(date);
+  const tasks = usePlannerStore((s) => s.tasksByDate[dateStr] || []);
+  const entry = usePlannerStore((s) => s.entriesByDate[dateStr]);
+  const addTask = usePlannerStore((s) => s.addTask);
   const toggleTask = usePlannerStore((s) => s.toggleTask);
   const updateTask = usePlannerStore((s) => s.updateTask);
   const deleteTask = usePlannerStore((s) => s.deleteTask);
 
-  const language   = useLanguageStore((s) => s.language);
-  const tr         = t(language);
-
-  const [newTaskText, setNewTaskText] = useState('');
-  const [showNewTask, setShowNewTask] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const language = useLanguageStore((s) => s.language);
+  const tr = t(language);
 
   const today = isToday(date);
-  const [reflectionOpen, setReflectionOpen] = useState(today);
   const isWeekend = dayIndex >= 5;
+  const [newTaskText, setNewTaskText] = useState('');
+  const [showNewTask, setShowNewTask] = useState(false);
+  const [reflectionOpen, setReflectionOpen] = useState(today);
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const stats = calculateTaskStats(tasks);
 
   const handleAddTask = useCallback(() => {
@@ -65,78 +69,86 @@ export default function DayColumn({ date, dayIndex }: DayColumnProps) {
   );
 
   return (
-    <div
-      className={`flex flex-col rounded-2xl overflow-hidden transition-all surface-card ${
-        today
-          ? 'ring-2 ring-[var(--blue)] shadow-[0_0_24px_rgba(10,92,255,0.2)] border-[var(--blue)]'
-          : 'border border-[var(--border)]'
-      }`}
+    <HudPanel
+      accentBorder={today}
+      cornerTick
+      className="flex flex-col h-full overflow-hidden"
     >
       {/* Column Header */}
       <div
-        className="px-3 py-2.5 text-center relative"
+        className="px-3.5 py-3 border-b"
         style={{
           background: today
-            ? 'var(--blue-soft)'
+            ? 'var(--glow-soft)'
             : isWeekend
-            ? 'var(--bg-elevated)'
-            : 'var(--bg-header)',
-          borderBottom: today ? '1px solid var(--blue)' : '1px solid var(--border)',
+              ? 'var(--raised)'
+              : 'var(--panel)',
+          borderColor: today ? 'var(--electric)' : 'var(--line)',
         }}
       >
-        {today && (
-          <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase tracking-wider bg-[var(--blue)] text-white shadow-sm">
-            TODAY
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div
+              className="font-display text-sm font-bold uppercase tracking-[0.08em]"
+              style={{
+                color: today
+                  ? 'var(--electric-text)'
+                  : isWeekend
+                    ? 'var(--weekend)'
+                    : 'var(--text)',
+              }}
+            >
+              {tr.tracker.weekdays[dayIndex]}
+            </div>
+            <div className="font-display text-xs tabular-nums text-[var(--text-2)] mt-0.5">
+              {formatDotDate(date)}
+            </div>
           </div>
-        )}
-        <div
-          className="font-display font-bold text-sm tracking-wide"
-          style={{ color: today ? 'var(--blue-text)' : isWeekend ? 'var(--accent-orange)' : 'var(--text-primary)' }}
-        >
-          {tr.tracker.weekdays[dayIndex]}
-        </div>
-        <div className="font-mono text-xs tabular-nums" style={{ color: 'var(--text-secondary)' }}>
-          {formatDotDate(date)}
+
+          {today && <Tag variant="solid">{tr.ui.today}</Tag>}
         </div>
       </div>
 
-      {/* Daily Donut Ring */}
-      <div className="flex flex-col items-center py-3 bg-[var(--bg-card)] border-b border-[var(--border)]">
-        <DonutRing
-          percentage={stats.percentage}
-          size={56}
-          strokeWidth={5}
-          color={RING_COLOR_VALUES[dayIndex]}
-        />
-        <span className="text-xs uppercase font-bold mt-1 tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-          {stats.completed}/{stats.total} {tr.planner.completed}
-        </span>
+      {/* 56px Daily Progress Ring */}
+      <div className="flex items-center justify-center gap-3 px-3 py-3 border-b border-[var(--line)] bg-[var(--panel)]">
+        <Ring percentage={stats.percentage} size={56} strokeWidth={5} />
+        <div className="min-w-0">
+          <div className="font-display text-sm font-bold tabular-nums text-[var(--text)]">
+            {stats.completed}/{stats.total}
+          </div>
+          <div className="font-display text-xs uppercase tracking-[0.08em] text-[var(--muted)]">
+            {tr.planner.completed}
+          </div>
+        </div>
       </div>
 
       {/* Tasks Section */}
-      <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
-        <div className="space-y-1.5 flex-1 min-h-[60px]">
-          <AnimatePresence mode="popLayout">
-            {tasks.map((task) => (
-              <TaskRow
-                key={task.id}
-                id={task.id}
-                text={task.text}
-                completed={task.completed}
-                onToggle={() => {
-                  triggerFeedback(!task.completed ? 'check' : 'uncheck');
-                  toggleTask(task.id, dateStr);
-                }}
-                onUpdate={(text) => updateTask(task.id, { text })}
-                onDelete={() => deleteTask(task.id, dateStr)}
-              />
-            ))}
-          </AnimatePresence>
+      <div className="p-3 flex-1 flex flex-col justify-between gap-3">
+        <div className="space-y-1.5 flex-1">
+          {tasks.length === 0 && !showNewTask && (
+            <p className="py-3 text-center text-xs text-[var(--muted)]">
+              {tr.planner.noTasks}
+            </p>
+          )}
 
-          {/* New task input */}
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              id={task.id}
+              text={task.text}
+              completed={task.completed}
+              onToggle={() => {
+                triggerFeedback(!task.completed ? 'check' : 'uncheck');
+                toggleTask(task.id, dateStr);
+              }}
+              onUpdate={(text) => updateTask(task.id, { text })}
+              onDelete={() => deleteTask(task.id, dateStr)}
+            />
+          ))}
+
           {showNewTask && (
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--blue)]">
-              <Plus size={14} className="text-[var(--blue-text)] shrink-0" />
+            <div className="flex items-center gap-2 px-2.5 py-2 bg-[var(--raised)] border border-[var(--electric)]">
+              <Plus size={14} className="text-[var(--electric-text)] shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -145,71 +157,75 @@ export default function DayColumn({ date, dayIndex }: DayColumnProps) {
                 onBlur={handleAddTask}
                 onKeyDown={handleNewTaskKeyDown}
                 placeholder={tr.planner.newTaskPlaceholder}
-                className="flex-1 text-xs bg-transparent text-[var(--text-primary)] outline-none"
+                className="flex-1 min-w-0 text-xs bg-transparent text-[var(--text)] placeholder:text-[var(--muted)] outline-none"
                 aria-label={tr.planner.addTask}
                 autoFocus
               />
             </div>
           )}
 
-          {/* Compact ghost "+ Add task" row */}
           {!showNewTask && (
             <button
               type="button"
               onClick={() => {
                 setShowNewTask(true);
-                setTimeout(() => inputRef.current?.focus(), 50);
+                setTimeout(() => inputRef.current?.focus(), 40);
               }}
-              className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-dashed transition-all hover:bg-[var(--bg-elevated)] text-xs font-medium border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-bright)]"
+              className="w-full min-h-[40px] flex items-center justify-center gap-1.5 border border-dashed border-[var(--line-strong)] bg-transparent text-xs font-display font-semibold uppercase tracking-[0.06em] text-[var(--text-2)] hover:border-[var(--electric)] hover:bg-[var(--glow-soft)] hover:text-[var(--text)] transition-colors cursor-pointer no-print"
             >
-              <Plus size={13} className="opacity-70" />
+              <Plus size={13} />
               <span>{tr.planner.addTask}</span>
             </button>
           )}
         </div>
 
-        {/* Task Footer Stats */}
-        <div
-          className="flex justify-between text-xs font-mono pt-2 border-t"
-          style={{ borderColor: 'var(--border)', color: 'var(--text-secondary)' }}
-        >
+        {/* Footer Tally */}
+        <div className="flex items-center justify-between text-xs pt-2 border-t border-[var(--line)] text-[var(--text-2)] tabular-nums">
           <span>✓ {stats.completed}</span>
-          <span>• {stats.total - stats.completed} {tr.planner.remaining}</span>
+          <span>
+            {stats.total - stats.completed} {tr.planner.remaining}
+          </span>
         </div>
       </div>
 
-      {/* Collapsible Daily Reflection */}
-      <div className="px-3 pb-3 border-t border-[var(--border)] pt-2.5">
+      {/* Collapsible Daily Reflection (open by default ONLY on today) */}
+      <div className="px-3 pb-3 pt-2 border-t border-[var(--line)] bg-[var(--panel)]">
         <button
           type="button"
-          onClick={() => setReflectionOpen(!reflectionOpen)}
-          className="w-full flex items-center justify-between text-xs font-semibold py-1.5 px-2 rounded-lg hover:bg-[var(--bg-elevated)] transition-colors text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          onClick={() => setReflectionOpen((v) => !v)}
           aria-expanded={reflectionOpen}
+          className="w-full min-h-[38px] flex items-center justify-between px-2 py-1.5 font-display text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-2)] hover:bg-[var(--raised)] hover:text-[var(--text)] transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-1.5">
-            <BookOpen size={13} className="text-[var(--electric)]" />
-            <span>{tr.planner.dailyReflection || 'Daily reflection'}</span>
+            <BookOpen size={13} className="text-[var(--electric-text)]" />
+            <span>{tr.planner.dailyReflection}</span>
           </span>
           <ChevronDown
-            size={13}
-            className={`transition-transform duration-200 ${reflectionOpen ? 'rotate-180' : ''}`}
+            size={14}
+            className={`transition-transform duration-150 ${
+              reflectionOpen ? 'rotate-180' : ''
+            }`}
           />
         </button>
+
         {reflectionOpen && (
-          <div className="space-y-2 mt-2 pt-1 border-t border-[var(--border-subtle)]">
+          <div className="space-y-2.5 mt-2.5 pt-2.5 border-t border-[var(--line)]">
             <DailyNotes
+              key={`${dateStr}-notes`}
               title={tr.planner.notes}
               dateStr={dateStr}
               field="notes"
               values={entry?.notes || ['', '', '', '']}
             />
             <DailyNotes
+              key={`${dateStr}-improvements`}
               title={tr.planner.improvements}
               dateStr={dateStr}
               field="improvements"
               values={entry?.improvements || ['', '', '', '']}
             />
             <DailyNotes
+              key={`${dateStr}-gratitude`}
               title={tr.planner.gratitude}
               dateStr={dateStr}
               field="gratitude"
@@ -218,6 +234,6 @@ export default function DayColumn({ date, dayIndex }: DayColumnProps) {
           </div>
         )}
       </div>
-    </div>
+    </HudPanel>
   );
 }

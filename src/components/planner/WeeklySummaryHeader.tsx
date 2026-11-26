@@ -1,58 +1,41 @@
 'use client';
 
 import { useMemo } from 'react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { Calendar } from 'lucide-react';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
 import { toDateString, formatShortDotDate } from '@/lib/utils/dates';
-import { calculateTaskStats, calculateWeeklyProgress, isHabitCompletedOnDate, calculateHabitProgress } from '@/lib/utils/calculations';
-import DonutRing from '@/components/ui/DonutRing';
+import {
+  calculateTaskStats,
+  calculateWeeklyProgress,
+  isHabitCompletedOnDate,
+  calculateHabitProgress,
+} from '@/lib/utils/calculations';
+import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
+import HudPanel from '@/components/ui/HudPanel';
+import SegmentedBar from '@/components/ui/SegmentedBar';
 import Checkbox from '@/components/ui/Checkbox';
 import ProgressBar from '@/components/ui/ProgressBar';
 import HabitIcon from '@/components/ui/HabitIcon';
-import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
-import { Zap } from 'lucide-react';
 
-const ELECTRIC_RING_COLORS = [
-  '#00E5FF', '#0284C7', '#8B5CF6', '#10B981', '#38BDF8', '#F59E0B', '#F97316',
-];
-
+/**
+ * Planner summary header:
+ * 1) One-row strip with Week start date picker, Tasks done this week + SegmentedBar, and Weekly score.
+ * 2) Compact 7-column weekly habit matrix with zero inner horizontal scrollbar.
+ */
 export default function WeeklySummaryHeader() {
-  const weekDays         = usePlannerStore((s) => s.weekDays);
-  const tasksByDate      = usePlannerStore((s) => s.tasksByDate);
-  const setCurrentWeek   = usePlannerStore((s) => s.setCurrentWeek);
-  const habits           = useHabitsStore((s) => s.habits);
-  const completions      = useHabitsStore((s) => s.completions);
+  const weekDays = usePlannerStore((s) => s.weekDays);
+  const tasksByDate = usePlannerStore((s) => s.tasksByDate);
+  const setCurrentWeek = usePlannerStore((s) => s.setCurrentWeek);
+  const habits = useHabitsStore((s) => s.habits);
+  const completions = useHabitsStore((s) => s.completions);
   const toggleCompletion = useHabitsStore((s) => s.toggleCompletion);
 
-  const language         = useLanguageStore((s) => s.language);
-  const tr               = t(language);
+  const language = useLanguageStore((s) => s.language);
+  const tr = t(language);
 
-  // Chart data
-  const chartData = useMemo(() => {
-    return weekDays.map((day, i) => {
-      const dateStr = toDateString(day);
-      const tasks = tasksByDate[dateStr] || [];
-      const stats = calculateTaskStats(tasks);
-      return {
-        name: tr.tracker.weekdays[i],
-        tasks: stats.completed,
-        total: stats.total,
-      };
-    });
-  }, [weekDays, tasksByDate, tr.tracker.weekdays]);
-
-  // Weekly progress
   const weeklyStats = useMemo(() => {
     const dailyStats = weekDays.map((day) => {
       const dateStr = toDateString(day);
@@ -62,22 +45,6 @@ export default function WeeklySummaryHeader() {
     return calculateWeeklyProgress(dailyStats);
   }, [weekDays, tasksByDate]);
 
-  // Donut segments
-  const donutSegments = useMemo(() => {
-    return weekDays.map((day, i) => {
-      const dateStr = toDateString(day);
-      const tasks = tasksByDate[dateStr] || [];
-      const stats = calculateTaskStats(tasks);
-      return {
-        value: weeklyStats.totalTasks > 0
-          ? (stats.completed / weeklyStats.totalTasks) * 100
-          : 0,
-        color: ELECTRIC_RING_COLORS[i],
-      };
-    });
-  }, [weekDays, tasksByDate, weeklyStats.totalTasks]);
-
-  // Habit tracker for week
   const habitWeekData = useMemo(() => {
     return habits.map((habit) => {
       const weekCompletions = weekDays.map((day) => {
@@ -96,27 +63,21 @@ export default function WeeklySummaryHeader() {
   if (weekDays.length === 0) return null;
 
   return (
-    <div className="surface-card p-5 sm:p-6 rounded-2xl mb-4">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
-        {/* Left: Brand + Date Selector */}
-        <div className="flex flex-col justify-center">
-          <div className="flex items-center gap-3 mb-2 flex-wrap">
-            <h1 className="font-display text-sm sm:text-base font-bold tracking-tight" style={{ color: 'var(--text-secondary)' }}>
-              {tr.planner.title}
-            </h1>
-          </div>
-          <label className="text-xs mt-2 flex items-center gap-2 cursor-pointer w-fit" style={{ color: 'var(--text-secondary)' }}>
+    <HudPanel className="p-5 sm:p-6 space-y-5">
+      {/* One-row Summary Strip */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 pb-5 border-b border-[var(--line)]">
+        {/* Left: Planner label + accessible week date selector */}
+        <div className="flex items-center justify-between lg:justify-start gap-4 flex-wrap">
+          <h1 className="font-display text-lg sm:text-xl font-bold tracking-[-0.01em] text-[var(--text)]">
+            {tr.planner.title}
+          </h1>
+
+          <label className="inline-flex min-h-[38px] items-center gap-2 border border-[var(--line-strong)] bg-[var(--raised)] px-3 py-1.5 text-xs text-[var(--text-2)] hover:border-[var(--electric)] cursor-pointer transition-colors">
+            <Calendar size={14} className="text-[var(--electric-text)]" />
             <span>{tr.planner.weekStart}:</span>
-            <span
-              className="font-mono font-bold px-2.5 py-1 rounded-lg transition-all"
-              style={{
-                background: 'var(--electric-glow)',
-                color: 'var(--electric)',
-                border: '1px solid var(--border-bright)',
-              }}
-            >
+            <strong className="font-display font-bold tabular-nums text-[var(--text)]">
               {weekDays[0] && formatShortDotDate(weekDays[0])}
-            </span>
+            </strong>
             <input
               type="date"
               className="sr-only"
@@ -129,121 +90,113 @@ export default function WeeklySummaryHeader() {
               }}
             />
           </label>
+        </div>
 
-          {/* Dynamic Sprint Velocity Indicator */}
-          <div className="mt-3 flex items-center gap-2 flex-wrap">
-            <span
-              className="text-xs font-mono font-bold px-2 py-0.5 rounded-md border-hairline flex items-center gap-1"
-              style={{
-                background: 'var(--electric-glow)',
-                color: 'var(--electric)',
-                borderColor: 'var(--electric)',
-              }}
-            >
-              <Zap size={11} />
-              <span>
-                {weeklyStats.percentage}% {tr.analytics.sprintVelocity}
+        {/* Center: Tasks done this week + 7 skewed segments */}
+        <div className="flex-1 lg:max-w-md space-y-2">
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <span className="font-display font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+              {tr.analytics.sprintVelocity}
+            </span>
+            <span className="font-display font-bold tabular-nums text-[var(--text)]">
+              {weeklyStats.totalCompleted} / {weeklyStats.totalTasks}{' '}
+              <span className="font-normal text-[var(--text-2)]">
+                {tr.planner.completed.toLowerCase()}
               </span>
             </span>
-            <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
-              {weeklyStats.totalCompleted}/{weeklyStats.totalTasks} {tr.planner.completed}
-            </span>
           </div>
+
+          <SegmentedBar
+            value={weeklyStats.percentage}
+            segments={7}
+            ariaLabel={`${tr.analytics.sprintVelocity}: ${weeklyStats.percentage}%`}
+          />
         </div>
 
-        {/* Center: Overall Progress Chart & Donut */}
-        <div className="flex flex-col sm:flex-row items-center justify-around gap-4 py-2 border-y lg:border-y-0 lg:border-x border-[var(--border)] px-4">
-          <div className="w-full sm:w-48 h-24">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} interval={0} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} allowDecimals={false} width={28} />
-                <Tooltip
-                  contentStyle={{
-                    background: 'var(--bg-elevated)',
-                    border: '1px solid var(--border-bright)',
-                    borderRadius: 8,
-                    fontSize: 12,
-                    color: 'var(--text-primary)',
-                  }}
-                  formatter={(val: unknown) => [`${val}`, tr.planner.tasks]}
-                />
-                <Bar dataKey="tasks" fill="var(--electric)" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="flex flex-col items-center flex-shrink-0">
-            <DonutRing
-              segments={donutSegments}
-              size={72}
-              strokeWidth={7}
-            />
-            <span className="text-xs font-mono font-bold mt-1 text-center" style={{ color: 'var(--accent-green)' }}>
-              {weeklyStats.totalCompleted} / {weeklyStats.totalTasks} {tr.planner.completed}
-            </span>
-          </div>
-        </div>
-
-        {/* Right: Weekly Habit Progress Mini-Matrix */}
-        <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider mb-2 text-center" style={{ color: 'var(--accent-green)' }}>
-            {tr.planner.habitTracker}
-          </h3>
-          {habits.length === 0 ? (
-            <p className="text-xs text-center py-4" style={{ color: 'var(--text-secondary)' }}>
-              {tr.tracker.noHabits}
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-[var(--border)]">
-                    <th className="text-left py-1 pr-2 font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                      {tr.tracker.habit}
-                    </th>
-                    {tr.tracker.weekdays.map((d) => (
-                      <th key={d} className="text-center py-1 px-1 font-semibold w-6" style={{ color: 'var(--text-secondary)' }}>
-                        {d}
-                      </th>
-                    ))}
-                    <th className="text-center py-1 pl-2 font-semibold w-16" style={{ color: 'var(--text-secondary)' }}>
-                      {tr.tracker.progress}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {habitWeekData.map(({ habit, weekCompletions, progress }) => {
-                    const habitName = getHabitDisplayName(habit, language);
-                    return (
-                      <tr key={habit.id} className="border-b border-[var(--border-subtle)]">
-                        <td className="py-1.5 pr-2 truncate max-w-[120px] flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }} title={habitName}>
-                          <HabitIcon icon={habit.icon} size={13} className="shrink-0" />
-                          <span className="truncate">{habitName}</span>
-                        </td>
-                        {weekCompletions.map((checked, di) => (
-                          <td key={di} className="text-center py-1 px-0.5">
-                            <Checkbox
-                              checked={checked}
-                              onChange={() => toggleCompletion(habit.id, toDateString(weekDays[di]))}
-                              size="sm"
-                              ariaLabel={`${habitName} — ${tr.tracker.weekdays[di]}`}
-                            />
-                          </td>
-                        ))}
-                        <td className="py-1 pl-2">
-                          <ProgressBar value={progress} height={4} color="electric" />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+        {/* Right: Weekly score */}
+        <div className="flex items-baseline justify-between lg:justify-end gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-[var(--line)]">
+          <span className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+            {tr.analytics.weeklyDisciplineIndex}
+          </span>
+          <span className="font-display text-2xl sm:text-[28px] font-bold tabular-nums leading-none text-[var(--electric-text)]">
+            {weeklyStats.percentage}%
+          </span>
         </div>
       </div>
-    </div>
+
+      {/* Compact 7-Column Weekly Habit Matrix (no inner scroll) */}
+      <div className="space-y-3">
+        <h2 className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+          {tr.planner.habitTracker}
+        </h2>
+
+        {habits.length === 0 ? (
+          <p className="text-xs text-[var(--text-2)]">{tr.tracker.noHabits}</p>
+        ) : (
+          <div className="space-y-1">
+            {/* Header row */}
+            <div className="grid grid-cols-[minmax(0,1fr)_repeat(7,26px)_44px] sm:grid-cols-[minmax(140px,1fr)_repeat(7,34px)_96px] items-center gap-1 sm:gap-2 pb-2 border-b border-[var(--line)] font-display text-xs font-semibold uppercase text-[var(--muted)]">
+              <span>{tr.tracker.habit}</span>
+              {tr.tracker.weekdays.map((wd, i) => (
+                <span
+                  key={wd}
+                  className="text-center"
+                  style={{ color: i >= 5 ? 'var(--weekend)' : 'var(--muted)' }}
+                >
+                  {wd}
+                </span>
+              ))}
+              <span className="text-right">{tr.tracker.progressCol}</span>
+            </div>
+
+            {/* Habit rows */}
+            {habitWeekData.map(({ habit, weekCompletions, progress }) => {
+              const displayName = getHabitDisplayName(habit, language);
+              return (
+                <div
+                  key={habit.id}
+                  className="grid grid-cols-[minmax(0,1fr)_repeat(7,26px)_44px] sm:grid-cols-[minmax(140px,1fr)_repeat(7,34px)_96px] items-center gap-1 sm:gap-2 py-2 border-b border-[var(--line)] last:border-b-0"
+                >
+                  <div
+                    className="flex items-center gap-2 min-w-0 pr-1"
+                    title={displayName}
+                  >
+                    <HabitIcon
+                      icon={habit.icon}
+                      size={14}
+                      className="shrink-0 text-[var(--electric-text)]"
+                    />
+                    <span className="truncate text-xs sm:text-sm font-medium text-[var(--text)]">
+                      {displayName}
+                    </span>
+                  </div>
+
+                  {weekCompletions.map((checked, di) => (
+                    <div key={di} className="flex justify-center">
+                      <Checkbox
+                        checked={checked}
+                        onChange={() =>
+                          toggleCompletion(habit.id, toDateString(weekDays[di]))
+                        }
+                        size="sm"
+                        ariaLabel={`${displayName} — ${tr.tracker.weekdays[di]}`}
+                      />
+                    </div>
+                  ))}
+
+                  <div className="flex items-center justify-end gap-2">
+                    <ProgressBar
+                      value={progress}
+                      height={4}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </HudPanel>
   );
 }
