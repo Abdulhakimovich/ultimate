@@ -1,11 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import HudPanel from '@/components/ui/HudPanel';
+
 interface Props {
   items: { q: string; a: string }[];
 }
 
+/**
+ * Sharp 0-radius HUD FAQ accordion with electric accent expanders.
+ */
 export default function FAQAccordion({ items }: Props) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
@@ -14,49 +19,38 @@ export default function FAQAccordion({ items }: Props) {
   };
 
   return (
-    <div
-      className="surface-card rounded-2xl overflow-hidden divide-y"
-      style={{
-        borderColor: 'var(--border)',
-        border: '1px solid var(--border)',
-      }}
-    >
+    <HudPanel className="overflow-hidden divide-y divide-[var(--line)]">
       {items.map((item, index) => {
         const isOpen = openIndex === index;
         const buttonId = `faq-btn-${index}`;
         const panelId = `faq-panel-${index}`;
 
         return (
-          <div key={index} className="transition-colors">
+          <div key={index}>
             <button
               id={buttonId}
               type="button"
               aria-expanded={isOpen}
               aria-controls={panelId}
               onClick={() => toggle(index)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  toggle(index);
-                }
-              }}
-              className="w-full flex items-center justify-between gap-4 p-4 sm:p-5 text-left text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--electric)]"
+              className="w-full min-h-[52px] flex items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold transition-colors cursor-pointer"
               style={{
-                color: 'var(--text-primary)',
-                background: isOpen ? 'var(--bg-elevated)' : 'transparent',
+                color: 'var(--text)',
+                background: isOpen ? 'var(--raised)' : 'transparent',
               }}
             >
               <span>{item.q}</span>
-              <div
-                className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 transition-transform duration-200"
+              <span
+                className="w-7 h-7 flex items-center justify-center shrink-0 border transition-all duration-150"
                 style={{
                   transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                  background: isOpen ? 'var(--electric-glow)' : 'var(--bg-elevated)',
-                  color: isOpen ? 'var(--electric)' : 'var(--text-muted)',
+                  background: isOpen ? 'var(--glow-soft)' : 'var(--raised)',
+                  borderColor: isOpen ? 'var(--electric)' : 'var(--line-strong)',
+                  color: isOpen ? 'var(--electric-text)' : 'var(--muted)',
                 }}
               >
-                <ChevronDown size={14} />
-              </div>
+                <ChevronDown size={15} />
+              </span>
             </button>
 
             {isOpen && (
@@ -64,11 +58,7 @@ export default function FAQAccordion({ items }: Props) {
                 id={panelId}
                 role="region"
                 aria-labelledby={buttonId}
-                className="px-4 pb-4 sm:px-5 sm:pb-5 text-xs sm:text-sm leading-relaxed"
-                style={{
-                  color: 'var(--text-secondary)',
-                  background: 'var(--bg-elevated)',
-                }}
+                className="px-5 pb-4 pt-1 text-sm leading-relaxed text-[var(--text-2)] bg-[var(--raised)]"
               >
                 {item.a}
               </div>
@@ -76,6 +66,6 @@ export default function FAQAccordion({ items }: Props) {
           </div>
         );
       })}
-    </div>
+    </HudPanel>
   );
 }

@@ -32,7 +32,7 @@ export const instructionContent: Record<Language, InstructionContent> = {
     steps: [
       {
         title: 'Add 2–3 habits',
-        text: 'In the Monthly Tracker, tap “Add Habit”. Pick a name, an icon, a colour and a monthly target. Start small: each habit should take just a couple of minutes.',
+        text: 'In the Tracker, tap “Add Habit”. Pick a name, an icon and a monthly target. Start small: each habit should take just a couple of minutes.',
       },
       {
         title: 'Check in every day',
@@ -55,7 +55,7 @@ export const instructionContent: Record<Language, InstructionContent> = {
       },
       {
         name: 'Make it attractive',
-        text: 'Pair it with something you enjoy, and choose an icon and colour you like.',
+        text: 'Pair it with something you enjoy, and choose a clear icon you recognise right away.',
       },
       {
         name: 'Make it easy',
@@ -102,7 +102,7 @@ export const instructionContent: Record<Language, InstructionContent> = {
     steps: [
       {
         title: 'Добавьте 2–3 привычки',
-        text: 'В «Месячном Трекере» нажмите «Добавить привычку». Выберите название, иконку, цвет и цель на месяц. Начинайте с малого: пусть каждая привычка занимает пару минут.',
+        text: 'В «Трекере» нажмите «Добавить привычку». Выберите название, иконку и цель на месяц. Начинайте с малого: пусть каждая привычка занимает пару минут.',
       },
       {
         title: 'Отмечайте каждый день',
@@ -125,7 +125,7 @@ export const instructionContent: Record<Language, InstructionContent> = {
       },
       {
         name: 'Сделайте привлекательным',
-        text: 'Соедините привычку с чем-то приятным и выберите иконку и цвет, которые вам нравятся.',
+        text: 'Соедините привычку с чем-то приятным и выберите понятную иконку, которая радует глаз.',
       },
       {
         name: 'Сделайте простым',
@@ -172,7 +172,7 @@ export const instructionContent: Record<Language, InstructionContent> = {
     steps: [
       {
         title: '2–3 ta odat qo‘shing',
-        text: '“Oylik Kuzatuv” bo‘limida “Odat qo‘shish” tugmasini bosing. Nom, belgi, rang va oylik maqsadni tanlang. Kichikdan boshlang: har bir odat bir-ikki daqiqa olsin.',
+        text: '“Treker” bo‘limida “Odat qo‘shish” tugmasini bosing. Nom, belgi va oylik maqsadni tanlang. Kichikdan boshlang: har bir odat bir-ikki daqiqa olsin.',
       },
       {
         title: 'Har kuni belgilang',
@@ -195,7 +195,7 @@ export const instructionContent: Record<Language, InstructionContent> = {
       },
       {
         name: 'Jozibali qiling',
-        text: 'Odatni yoqimli narsa bilan bog‘lang va o‘zingizga yoqqan belgi hamda rangni tanlang.',
+        text: 'Odatni yoqimli narsa bilan bog‘lang va darhol ko‘zga tashlanadigan belgi tanlang.',
       },
       {
         name: 'Oson qiling',

@@ -1,176 +1,139 @@
 'use client';
 
-import React from 'react';
-import { BookOpen, Sparkles, Flame } from 'lucide-react';
+import { BookOpen, Sparkles, Info } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
 import { instructionContent } from '@/lib/instruction-content';
+import HudPanel from '@/components/ui/HudPanel';
+import IconSquare from '@/components/ui/IconSquare';
 import FAQAccordion from './FAQAccordion';
 
+/**
+ * Concise Atomic Habits User Guide:
+ * 1) Chamfered Hero title + intro
+ * 2) 4 numbered step cards with chamfered electric squares
+ * 3) 4 rules in a 2x2 grid + electric "Never miss twice" info strip
+ * 4) Chamfered electric-bordered Book card (no link, no cover image)
+ * 5) 4-item FAQ accordion
+ */
 export default function InstructionPage() {
   const language = useLanguageStore((s) => s.language);
   const content = instructionContent[language] || instructionContent.en;
 
   return (
-    <div className="max-w-3xl mx-auto py-4 sm:py-8 px-3 sm:px-6 space-y-8 pb-20">
+    <div className="max-w-3xl mx-auto space-y-8 pb-12">
       {/* 1. Hero */}
-      <div className="surface-card rounded-2xl p-6 sm:p-8 border-hairline text-center relative overflow-hidden">
+      <HudPanel chamfer="hero" glow innerClassName="relative p-6 sm:p-9 text-center overflow-hidden">
         <div
-          className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-72 h-28 blur-3xl opacity-20 rounded-full"
-          style={{ background: 'var(--electric)' }}
           aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(480px 180px at 50% 0%, var(--glow-soft), transparent 72%)',
+          }}
         />
-
-        <div className="relative z-10 space-y-2.5 max-w-xl mx-auto">
-          <div
-            className="w-11 h-11 rounded-2xl flex items-center justify-center mx-auto shadow-md"
-            style={{
-              background: 'linear-gradient(135deg, var(--electric-glow), rgba(0, 212, 255, 0.2))',
-              color: 'var(--electric)',
-              border: '1px solid var(--border-bright)',
-            }}
-          >
-            <Sparkles size={20} />
+        <div className="relative z-10 space-y-3.5 max-w-xl mx-auto">
+          <div className="flex justify-center">
+            <IconSquare size="xl" active chamfer>
+              <Sparkles size={22} />
+            </IconSquare>
           </div>
-
-          <h1 className="font-display font-bold text-xl sm:text-2xl tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-[-0.02em] text-[var(--text)]">
             {content.title}
           </h1>
-
-          <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-sm sm:text-base leading-relaxed text-[var(--text-2)]">
             {content.intro}
           </p>
         </div>
-      </div>
+      </HudPanel>
 
       {/* 2. Get started (4 numbered step cards) */}
       <section className="space-y-4">
-        <h2 className="font-display font-bold text-base sm:text-lg tracking-tight" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="font-display font-bold text-lg tracking-[-0.01em] text-[var(--text)]">
           {content.stepsTitle}
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {content.steps.map((step, idx) => (
-            <div
-              key={idx}
-              className="surface-card rounded-2xl p-4 sm:p-5 border-hairline flex flex-col justify-between space-y-2.5"
-            >
-              <div className="flex items-center gap-2.5">
-                <div
-                  className="w-6 h-6 rounded-full flex items-center justify-center font-mono font-bold text-xs flex-shrink-0"
-                  style={{
-                    background: 'var(--electric-glow)',
-                    color: 'var(--electric)',
-                    border: '1px solid var(--border-bright)',
-                  }}
-                >
-                  {idx + 1}
-                </div>
-                <h3 className="font-display font-bold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            <HudPanel key={idx} className="p-5 flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <IconSquare size="md" active chamfer>
+                  <span className="font-display text-sm font-bold tabular-nums">
+                    {idx + 1}
+                  </span>
+                </IconSquare>
+                <h3 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
                   {step.title}
                 </h3>
               </div>
 
-              <p className="text-xs sm:text-sm leading-relaxed flex-1" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-sm leading-relaxed text-[var(--text-2)]">
                 {step.text}
               </p>
-            </div>
+            </HudPanel>
           ))}
         </div>
       </section>
 
-      {/* 3. The 4 rules (2x2 grid, 1 col mobile) + highlighted callout tip */}
+      {/* 3. The 4 rules (2x2 grid) + Electric Info Strip */}
       <section className="space-y-4">
-        <h2 className="font-display font-bold text-base sm:text-lg tracking-tight" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="font-display font-bold text-lg tracking-[-0.01em] text-[var(--text)]">
           {content.lawsTitle}
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {content.laws.map((law, idx) => (
-            <div
-              key={idx}
-              className="surface-card rounded-2xl p-4 sm:p-5 border-hairline space-y-2"
-            >
-              <h3 className="font-display font-bold text-sm tracking-tight" style={{ color: 'var(--text-primary)' }}>
+            <HudPanel key={idx} className="p-5 space-y-2">
+              <h3 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
                 {law.name}
               </h3>
-              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-sm leading-relaxed text-[var(--text-2)]">
                 {law.text}
               </p>
-            </div>
+            </HudPanel>
           ))}
         </div>
 
-        {/* Tip as highlighted callout */}
-        <div
-          className="rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-sm"
-          style={{
-            background: 'rgba(245, 158, 11, 0.08)',
-            border: '1px solid rgba(245, 158, 11, 0.35)',
-          }}
-        >
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
-            style={{
-              background: 'rgba(245, 158, 11, 0.18)',
-              color: 'var(--accent-gold)',
-            }}
-          >
-            <Flame size={16} className="animate-flame" />
-          </div>
-          <p className="text-xs sm:text-sm font-medium leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+        {/* Highlighted "Never miss twice" electric info strip (never amber/yellow) */}
+        <div className="border border-[var(--line-strong)] bg-[var(--glow-soft)] px-4 sm:px-5 py-4 flex items-start gap-3.5">
+          <Info size={18} className="shrink-0 mt-0.5 text-[var(--electric-text)]" />
+          <p className="text-sm font-medium leading-relaxed text-[var(--text)]">
             {content.tip}
           </p>
         </div>
       </section>
 
-      {/* 4. Book card (eyebrow, title, author, text, BookOpen icon, accent border, no link, no cover image) */}
-      <section>
-        <div
-          className="surface-card rounded-2xl p-5 sm:p-6 shadow-md transition-all relative overflow-hidden"
-          style={{
-            border: '1px solid var(--border-bright)',
-            borderLeft: '4px solid var(--electric)',
-          }}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+      {/* 4. Book card (chamfered electric border, BookOpen icon, no link, no cover image) */}
+      <section aria-label={content.book.title}>
+        <HudPanel chamfer="md" accentBorder glow innerClassName="p-6 sm:p-7">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-1.5 flex-1">
-              <span
-                className="text-xs sm:text-xs font-bold uppercase tracking-wider block"
-                style={{ color: 'var(--electric)' }}
-              >
+              <span className="block font-display text-xs font-bold uppercase tracking-[0.14em] text-[var(--electric-text)]">
                 {content.book.eyebrow}
               </span>
 
-              <h2 className="font-display font-bold text-lg sm:text-xl tracking-tight" style={{ color: 'var(--text-primary)' }}>
+              <h2 className="font-display font-bold text-xl sm:text-2xl tracking-[-0.015em] text-[var(--text)]">
                 {content.book.title}
               </h2>
 
-              <p className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-2)]">
                 {content.book.author}
               </p>
 
-              <p className="text-xs sm:text-sm leading-relaxed pt-1.5" style={{ color: 'var(--text-secondary)' }}>
+              <p className="text-sm leading-relaxed pt-2 text-[var(--text-2)]">
                 {content.book.text}
               </p>
             </div>
 
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 self-start sm:self-center"
-              style={{
-                background: 'var(--electric-glow)',
-                color: 'var(--electric)',
-                border: '1px solid var(--border-bright)',
-              }}
-            >
+            <IconSquare size="xl" active chamfer>
               <BookOpen size={22} />
-            </div>
+            </IconSquare>
           </div>
-        </div>
+        </HudPanel>
       </section>
 
       {/* 5. FAQ Accordion */}
       <section className="space-y-4">
-        <h2 className="font-display font-bold text-base sm:text-lg tracking-tight" style={{ color: 'var(--text-primary)' }}>
+        <h2 className="font-display font-bold text-lg tracking-[-0.01em] text-[var(--text)]">
           {content.faqTitle}
         </h2>
 
