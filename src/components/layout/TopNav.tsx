@@ -5,21 +5,17 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Calendar,
+  LayoutGrid,
   BarChart3,
-  LayoutDashboard,
-  Printer,
-  ChevronDown,
+  BookOpen,
   Sun,
   Moon,
   Volume2,
   VolumeX,
-  Menu,
-  X,
   LogOut,
   User,
-  BookOpen,
+  ChevronDown,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguageStore } from '@/store/languageStore';
 import { useThemeStore } from '@/store/themeStore';
 import { useFeedbackStore } from '@/store/feedbackStore';
@@ -31,49 +27,55 @@ import { t, LANGUAGE_OPTIONS } from '@/lib/i18n';
 import Logo from '@/components/ui/Logo';
 import { useMounted } from '@/hooks/useMounted';
 
+function getInitials(displayName?: string | null, email?: string | null): string {
+  const source = (displayName || '').trim();
+  if (source) {
+    const parts = source.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return source.slice(0, 2).toUpperCase();
+  }
+  if (email) {
+    return email.slice(0, 2).toUpperCase();
+  }
+  return 'U';
+}
+
+/**
+ * Top navigation bar (desktop) + fixed 76px 4-tab bottom bar (phone <768px).
+ */
 export default function TopNav() {
   const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [langOpen, setLangOpen]         = useState(false);
-  const [mobileMenuOpen, setMobileMenu] = useState(false);
-  const mounted                         = useMounted();
-  const [userEmail, setUserEmail]       = useState<string | null>(null);
+  const [langOpen, setLangOpen] = useState(false);
+  const mounted = useMounted();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const langRef     = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
 
-  const language    = useLanguageStore((s) => s.language);
+  const language = useLanguageStore((s) => s.language);
   const setLanguage = useLanguageStore((s) => s.setLanguage);
-  const theme       = useThemeStore((s) => s.theme);
+  const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const soundEnabled = useFeedbackStore((s) => s.soundEnabled);
-  const toggleSound  = useFeedbackStore((s) => s.toggleSound);
-  const profile      = useProfileStore((s) => s.profile);
-  const signOut      = useSignOut();
-
-  const handleSignOut = async () => {
-    setDropdownOpen(false);
-    setMobileMenu(false);
-    await signOut();
-  };
-
-  const handleToggleSound = () => {
-    toggleSound();
-    if (!soundEnabled) {
-      setTimeout(() => playCheckSound(), 50);
-    }
-  };
+  const toggleSound = useFeedbackStore((s) => s.toggleSound);
+  const profile = useProfileStore((s) => s.profile);
+  const signOut = useSignOut();
 
   const displayLanguage = mounted ? language : 'ru';
-  const displayTheme    = mounted ? theme : 'dark';
-  const tr              = t(displayLanguage);
+  const tr = t(displayLanguage);
 
   useEffect(() => {
     try {
       const supabase = createClient();
-      supabase.auth.getUser().then(({ data }) => {
-        if (data?.user?.email) setUserEmail(data.user.email);
-      }).catch(() => {});
+      supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          if (data?.user?.email) setUserEmail(data.user.email);
+        })
+        .catch(() => {});
     } catch {}
 
     function handleClickOutside(e: MouseEvent) {
@@ -84,337 +86,304 @@ export default function TopNav() {
         setLangOpen(false);
       }
     }
+    function handleEsc(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+        setLangOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
   }, []);
 
-  const currentLang = LANGUAGE_OPTIONS.find((l) => l.code === displayLanguage) || LANGUAGE_OPTIONS[0];
+  const handleToggleSound = () => {
+    toggleSound();
+    if (!soundEnabled) {
+      setTimeout(() => playCheckSound(), 50);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setDropdownOpen(false);
+    await signOut();
+  };
 
   const navItems = [
-    { href: '/tracker',     label: tr.nav.tracker,     icon: Calendar },
-    { href: '/planner',     label: tr.nav.planner,     icon: LayoutDashboard },
-    { href: '/analytics',   label: tr.nav.analytics,   icon: BarChart3 },
-    { href: '/instruction', label: tr.nav.instruction, icon: BookOpen },
+    { href: '/tracker', label: tr.navShort.tracker, icon: Calendar },
+    { href: '/planner', label: tr.navShort.planner, icon: LayoutGrid },
+    { href: '/analytics', label: tr.navShort.analytics, icon: BarChart3 },
+    { href: '/instruction', label: tr.navShort.guide, icon: BookOpen },
   ];
 
+  const initials = mounted ? getInitials(profile?.display_name, userEmail) : 'U';
+  const currentLangOption =
+    LANGUAGE_OPTIONS.find((opt) => opt.code === displayLanguage) ?? LANGUAGE_OPTIONS[0];
+
   return (
-    <header
-      className="sticky top-0 z-50 h-[56px] no-print backdrop-blur-md transition-colors"
-      style={{
-        background: 'var(--bg-glass)',
-        borderBottom: '1px solid var(--border)',
-      }}
-    >
-      <nav className="h-full max-w-[1440px] mx-auto px-4 flex items-center justify-between">
-        {/* Left: Brand Logo */}
-        <div className="flex items-center gap-6">
-          <Link
-            href="/tracker"
-            className="flex items-center gap-2 group relative py-1 focus-visible:ring-2 focus-visible:ring-[var(--electric)] rounded-lg"
-            aria-label="Ultimate Habit Tracker"
-          >
-            <Logo size="sm" priority />
-          </Link>
+    <>
+      <header
+        className="sticky top-0 z-40 h-16 border-b border-[var(--line)] backdrop-blur-md no-print"
+        style={{ background: 'var(--nav)' }}
+      >
+        <div className="mx-auto flex h-full w-full max-w-[1360px] items-center justify-between gap-3 px-4 md:px-10">
+          {/* Brand + Desktop Links */}
+          <div className="flex h-full items-center gap-6 lg:gap-8 min-w-0">
+            <Link
+              href="/tracker"
+              className="group shrink-0 inline-flex items-center focus-visible:outline-2"
+              aria-label={tr.appName}
+            >
+              <Logo size="sm" className="hidden sm:inline-flex" />
+              <Logo size="xs" className="sm:hidden" />
+            </Link>
 
-          {/* Desktop Nav Items */}
-          <div className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => {
-              const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-label={item.label}
-                  aria-current={isActive ? 'page' : undefined}
-                  className="relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150"
-                  style={{
-                    color: isActive ? 'var(--electric)' : 'var(--text-secondary)',
-                    background: isActive ? 'var(--electric-glow)' : 'transparent',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isActive) (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-primary)';
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isActive) (e.currentTarget as HTMLAnchorElement).style.color = 'var(--text-secondary)';
-                  }}
-                >
-                  <Icon size={15} />
-                  <span>{item.label}</span>
-                  {isActive && (
-                    <motion.div
-                      layoutId="nav-indicator"
-                      className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full"
-                      style={{
-                        background: 'linear-gradient(90deg, var(--electric), var(--blue-neon))',
-                        boxShadow: '0 0 8px var(--electric-glow)',
-                      }}
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            <nav
+              aria-label="Primary"
+              className="hidden md:flex h-full items-stretch gap-1"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={[
+                      'relative inline-flex items-center gap-2 px-3.5 lg:px-4 h-full border-b-2 transition-colors whitespace-nowrap',
+                      'font-display text-xs font-semibold uppercase tracking-[0.1em]',
+                      isActive
+                        ? 'border-[var(--electric)] text-[var(--text)] bg-gradient-to-t from-[var(--glow-soft)] to-transparent'
+                        : 'border-transparent text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--raised)]/40',
+                    ].join(' ')}
+                  >
+                    <Icon
+                      size={15}
+                      className={
+                        isActive ? 'text-[var(--electric-text)]' : 'text-[var(--muted)]'
+                      }
                     />
-                  )}
-                </Link>
-              );
-            })}
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
-        </div>
 
-        {/* Right Controls: Language Switcher, Theme Toggle, User Menu, Mobile Menu Toggle */}
-        <div className="flex items-center gap-2">
-          {/* Clean Text-Based Language Switcher (No Emojis) */}
-          <div className="relative" ref={langRef}>
-            <button
-              onClick={() => setLangOpen((p) => !p)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold transition-all"
-              style={{
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--border)',
-                background: 'var(--bg-card)',
-              }}
+          {/* Right Controls: EN/RU/UZ, Theme, Sound, Avatar */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Wide desktop inline EN / RU / UZ switch */}
+            <div
+              className="hidden xl:inline-flex items-stretch border border-[var(--line-strong)] bg-[var(--raised)] p-0.5"
+              role="group"
               aria-label={tr.ui.language}
             >
-              <span>{currentLang.label}</span>
-              <ChevronDown size={12} className="opacity-60" />
-            </button>
+              {LANGUAGE_OPTIONS.map((opt) => {
+                const active = displayLanguage === opt.code;
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => setLanguage(opt.code)}
+                    className={[
+                      'min-w-[36px] min-h-[34px] px-2 font-display text-xs font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer',
+                      active
+                        ? 'bg-[var(--electric-fill)] text-[#FFFFFF]'
+                        : 'text-[var(--text-2)] hover:text-[var(--text)]',
+                    ].join(' ')}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
 
-            <AnimatePresence>
+            {/* Compact dropdown EN / RU / UZ on mobile, tablet & small desktop */}
+            <div ref={langRef} className="relative xl:hidden">
+              <button
+                type="button"
+                onClick={() => setLangOpen((v) => !v)}
+                aria-expanded={langOpen}
+                aria-label={tr.ui.language}
+                className="inline-flex min-h-[40px] sm:min-h-[38px] items-center gap-1 border border-[var(--line-strong)] bg-[var(--raised)] px-2.5 font-display text-xs font-bold uppercase tracking-[0.06em] text-[var(--text)] hover:border-[var(--electric)] transition-colors cursor-pointer"
+              >
+                <span>{currentLangOption.label}</span>
+                <ChevronDown size={13} className="text-[var(--muted)]" />
+              </button>
+
               {langOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-36 rounded-xl p-1 z-50 shadow-xl"
-                  style={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border-bright)',
-                  }}
-                >
-                  {LANGUAGE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.code}
-                      onClick={() => { setLanguage(opt.code); setLangOpen(false); }}
-                      className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-all"
-                      style={{
-                        color: displayLanguage === opt.code ? 'var(--electric)' : 'var(--text-secondary)',
-                        background: displayLanguage === opt.code ? 'var(--electric-glow)' : 'transparent',
-                        fontWeight: displayLanguage === opt.code ? 700 : 500,
-                      }}
-                    >
-                      <span className="font-sans">{opt.fullLabel}</span>
-                      <span className="font-mono text-xs opacity-75">{opt.label}</span>
-                    </button>
-                  ))}
-                </motion.div>
+                <div className="hud-panel absolute right-0 top-full mt-1.5 w-36 bg-[var(--panel)] border border-[var(--line-strong)] z-50 shadow-xl">
+                  {LANGUAGE_OPTIONS.map((opt) => {
+                    const active = displayLanguage === opt.code;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => {
+                          setLanguage(opt.code);
+                          setLangOpen(false);
+                        }}
+                        className={[
+                          'flex w-full min-h-[40px] items-center justify-between px-3 py-2 text-xs font-medium cursor-pointer transition-colors',
+                          active
+                            ? 'bg-[var(--glow-soft)] text-[var(--electric-text)] font-semibold'
+                            : 'text-[var(--text-2)] hover:bg-[var(--raised)] hover:text-[var(--text)]',
+                        ].join(' ')}
+                      >
+                        <span>{opt.fullLabel}</span>
+                        <span className="font-display text-xs font-bold uppercase">
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
-            </AnimatePresence>
-          </div>
+            </div>
 
-          {/* Theme Toggle */}
-          <button
-            onClick={toggleTheme}
-            className="flex items-center justify-center w-8 h-8 rounded-lg transition-all"
-            style={{
-              color: 'var(--electric)',
-              border: '1px solid var(--border)',
-              background: 'var(--bg-card)',
-            }}
-            aria-label={displayTheme === 'dark' ? tr.ui.themeLight : tr.ui.themeDark}
-            title={displayTheme === 'dark' ? tr.ui.themeLight : tr.ui.themeDark}
-            suppressHydrationWarning
-          >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={displayTheme}
-                initial={{ rotate: -90, opacity: 0, scale: 0.6 }}
-                animate={{ rotate: 0, opacity: 1, scale: 1 }}
-                exit={{ rotate: 90, opacity: 0, scale: 0.6 }}
-                transition={{ duration: 0.18 }}
-              >
-                {displayTheme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-              </motion.div>
-            </AnimatePresence>
-          </button>
-
-          {/* Sound / Haptic Cues Toggle */}
-          <button
-            onClick={handleToggleSound}
-            className="flex items-center justify-center w-8 h-8 rounded-lg transition-all"
-            style={{
-              color: soundEnabled ? 'var(--electric)' : 'var(--text-muted)',
-              border: '1px solid var(--border)',
-              background: 'var(--bg-card)',
-            }}
-            aria-label={tr.profile.sound}
-            title={soundEnabled ? (language === 'ru' ? 'Звуковые эффекты включены' : language === 'uz' ? 'Ovoz effektlari yoqilgan' : 'Sound effects enabled') : (language === 'ru' ? 'Звуковые эффекты выключены' : language === 'uz' ? 'Ovoz effektlari o‘chirilgan' : 'Sound effects disabled')}
-          >
-            {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-          </button>
-
-          {/* User Menu */}
-          <div className="relative" ref={dropdownRef}>
+            {/* Theme toggle (CSS-driven SVG swap eliminates SSR flash) */}
             <button
-              onClick={() => setDropdownOpen((p) => !p)}
-              className="flex items-center gap-1.5 p-1 rounded-lg transition-all"
-              style={{ border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
-              aria-label={language === 'ru' ? 'Меню пользователя' : language === 'uz' ? 'Foydalanuvchi menyusi' : 'User menu'}
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                mounted
+                  ? theme === 'dark'
+                    ? tr.ui.themeLight
+                    : tr.ui.themeDark
+                  : tr.ui.theme
+              }
+              className="inline-flex min-w-[40px] min-h-[40px] sm:min-w-[38px] sm:min-h-[38px] items-center justify-center border border-[var(--line-strong)] bg-[var(--raised)] text-[var(--text-2)] hover:border-[var(--electric)] hover:text-[var(--text)] transition-colors cursor-pointer"
             >
-              <div
-                className="w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs font-mono"
-                style={{
-                  background: 'var(--electric-glow)',
-                  color: 'var(--electric)',
-                  border: '1px solid var(--border-bright)',
-                }}
-              >
-                {(profile?.display_name?.[0] || userEmail?.[0] || 'U').toUpperCase()}
-              </div>
-              <ChevronDown size={11} className="hidden sm:block" />
+              <Sun
+                size={16}
+                className="hidden [[data-theme=dark]_&]:block"
+                aria-hidden="true"
+              />
+              <Moon
+                size={16}
+                className="block [[data-theme=dark]_&]:hidden"
+                aria-hidden="true"
+              />
             </button>
 
-            <AnimatePresence>
+            {/* Sound toggle */}
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-label={tr.profile.sound}
+              aria-pressed={mounted ? soundEnabled : false}
+              className={[
+                'inline-flex min-w-[40px] min-h-[40px] sm:min-w-[38px] sm:min-h-[38px] items-center justify-center border transition-colors cursor-pointer',
+                mounted && soundEnabled
+                  ? 'border-[var(--electric)] bg-[var(--glow-soft)] text-[var(--electric-text)]'
+                  : 'border-[var(--line-strong)] bg-[var(--raised)] text-[var(--muted)] hover:border-[var(--electric)] hover:text-[var(--text)]',
+              ].join(' ')}
+            >
+              {mounted && soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+            </button>
+
+            {/* User Avatar Square & Dropdown */}
+            <div ref={dropdownRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setDropdownOpen((v) => !v)}
+                aria-expanded={dropdownOpen}
+                aria-label={tr.nav.profile}
+                className="inline-flex min-w-[40px] min-h-[40px] sm:min-w-[38px] sm:min-h-[38px] items-center justify-center bg-[var(--electric-fill)] border border-[var(--electric)] text-[#FFFFFF] font-display text-xs font-bold tracking-[0.06em] hover:brightness-110 transition-all cursor-pointer"
+                style={{ boxShadow: '0 0 12px var(--glow-soft)' }}
+              >
+                {initials}
+              </button>
+
               {dropdownOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.95 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-48 rounded-xl p-1.5 z-50 text-xs shadow-xl"
-                  style={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border-bright)',
-                  }}
-                >
-                  {(profile?.display_name || userEmail) && (
-                    <div className="px-3 py-2" style={{ borderBottom: '1px solid var(--border)', marginBottom: '4px' }}>
-                      {profile?.display_name && (
-                        <div className="font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                          {profile.display_name}
-                        </div>
-                      )}
-                      {userEmail && (
-                        <div className="text-xs truncate opacity-70" style={{ color: 'var(--text-secondary)' }}>
-                          {userEmail}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  <button
-                    onClick={() => { setDropdownOpen(false); window.print(); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-left"
-                    style={{ color: 'var(--text-secondary)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-elevated)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                  >
-                    <Printer size={13} />
-                    <span>{tr.ui.print}</span>
-                  </button>
+                <div className="hud-panel absolute right-0 top-full mt-1.5 w-56 bg-[var(--panel)] border border-[var(--line-strong)] z-50 shadow-2xl">
+                  <div className="border-b border-[var(--line)] px-3.5 py-2.5">
+                    <p className="truncate font-display text-xs font-bold uppercase tracking-[0.06em] text-[var(--text)]">
+                      {profile?.display_name || tr.nav.profile}
+                    </p>
+                    {userEmail && (
+                      <p className="truncate text-xs text-[var(--muted)] mt-0.5">
+                        {userEmail}
+                      </p>
+                    )}
+                  </div>
 
-                  <Link
-                    href="/profile"
-                    onClick={() => setDropdownOpen(false)}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-left"
-                    style={{ color: 'var(--text-secondary)', display: 'flex' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-elevated)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                  >
-                    <User size={13} />
-                    <span>{tr.nav.profile}</span>
-                  </Link>
+                  <div className="py-1">
+                    <Link
+                      href="/profile"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex min-h-[42px] items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--raised)] hover:text-[var(--text)] transition-colors"
+                    >
+                      <User size={15} className="text-[var(--electric-text)]" />
+                      <span>{tr.nav.profile}</span>
+                    </Link>
 
-                  <div style={{ borderTop: '1px solid var(--border)', margin: '4px 0' }} />
+                    <Link
+                      href="/instruction"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex min-h-[42px] items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--raised)] hover:text-[var(--text)] transition-colors"
+                    >
+                      <BookOpen size={15} className="text-[var(--electric-text)]" />
+                      <span>{tr.nav.instruction}</span>
+                    </Link>
+                  </div>
 
-                  <button
-                    onClick={handleSignOut}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg transition-colors text-left font-medium"
-                    style={{ color: 'var(--accent-red)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                  >
-                    <LogOut size={13} />
-                    <span>{tr.ui.signOut}</span>
-                  </button>
-                </motion.div>
+                  <div className="border-t border-[var(--line)] py-1">
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="flex w-full min-h-[42px] items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[var(--text-2)] hover:bg-[var(--raised)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                    >
+                      <LogOut size={15} />
+                      <span>{tr.ui.signOut}</span>
+                    </button>
+                  </div>
+                </div>
               )}
-            </AnimatePresence>
+            </div>
           </div>
-
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileMenu((p) => !p)}
-            className="md:hidden flex items-center justify-center w-8 h-8 rounded-lg text-xs"
-            style={{
-              color: 'var(--text-secondary)',
-              border: '1px solid var(--border)',
-              background: 'var(--bg-card)',
-            }}
-            aria-label="Toggle navigation menu"
-          >
-            {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
-          </button>
         </div>
-      </nav>
+      </header>
 
-      {/* Mobile Navigation Drawer */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-b px-4 py-3 space-y-1 shadow-2xl"
-            style={{
-              background: 'var(--bg-glass)',
-              borderColor: 'var(--border)',
-            }}
-          >
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all touch-target"
-                  style={{
-                    color: isActive ? 'var(--electric)' : 'var(--text-primary)',
-                    background: isActive ? 'var(--electric-glow)' : 'transparent',
-                    border: isActive ? '1px solid var(--border-bright)' : '1px solid transparent',
-                  }}
-                >
-                  <Icon size={16} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+      {/* Phone Bottom Tab Bar (<768px): 76px fixed HUD rail */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 grid h-[76px] grid-cols-4 border-t border-[var(--line-strong)] bg-[var(--panel)]/95 backdrop-blur-md no-print pb-[env(safe-area-inset-bottom)]"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
             <Link
-              href="/profile"
-              onClick={() => setMobileMenu(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all touch-target"
-              style={{
-                color: pathname === '/profile' ? 'var(--electric)' : 'var(--text-primary)',
-                background: pathname === '/profile' ? 'var(--electric-glow)' : 'transparent',
-                border: pathname === '/profile' ? '1px solid var(--border-bright)' : '1px solid transparent',
-              }}
+              key={item.href}
+              href={item.href}
+              className={[
+                'relative flex flex-col items-center justify-center gap-1 px-1 transition-colors',
+                isActive
+                  ? 'text-[var(--electric-text)] bg-gradient-to-b from-[var(--glow-soft)] to-transparent'
+                  : 'text-[var(--text-2)] hover:text-[var(--text)]',
+              ].join(' ')}
             >
-              <User size={16} />
-              <span>{tr.nav.profile}</span>
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-px left-[20%] right-[20%] h-[2px] bg-[var(--electric-fill)]"
+                  style={{ boxShadow: '0 0 12px var(--glow)' }}
+                />
+              )}
+              <Icon size={21} strokeWidth={1.9} />
+              <span className="font-display text-xs font-medium leading-none truncate max-w-full">
+                {item.label}
+              </span>
             </Link>
-            <div style={{ borderTop: '1px solid var(--border)', margin: '6px 0' }} />
-            <button
-              onClick={handleSignOut}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all touch-target text-left"
-              style={{
-                color: 'var(--accent-red)',
-                background: 'rgba(239, 68, 68, 0.08)',
-              }}
-            >
-              <LogOut size={16} />
-              <span>{tr.ui.signOut}</span>
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+          );
+        })}
+      </nav>
+    </>
   );
 }

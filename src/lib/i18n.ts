@@ -23,6 +23,12 @@ export const translations = {
       profile: 'Мой профиль',
       instruction: 'Инструкция',
     },
+    navShort: {
+      tracker: 'Трекер',
+      planner: 'Планер',
+      analytics: 'Аналитика',
+      guide: 'Инструкция',
+    },
     greeting: {
       morning: 'Доброе утро',
       afternoon: 'Добрый день',
@@ -316,6 +322,12 @@ export const translations = {
       profile: 'My Profile',
       instruction: 'Guide',
     },
+    navShort: {
+      tracker: 'Tracker',
+      planner: 'Planner',
+      analytics: 'Analytics',
+      guide: 'Guide',
+    },
     greeting: {
       morning: 'Good morning',
       afternoon: 'Good afternoon',
@@ -608,6 +620,12 @@ export const translations = {
       analytics: 'Tahlil',
       profile: 'Mening profilim',
       instruction: "Qo'llanma",
+    },
+    navShort: {
+      tracker: 'Treker',
+      planner: 'Reja',
+      analytics: 'Tahlil',
+      guide: "Qo'llanma",
     },
     greeting: {
       morning: 'Xayrli tong',

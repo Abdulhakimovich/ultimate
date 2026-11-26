@@ -5,6 +5,10 @@ import ToastContainer from '@/components/ui/Toast';
 import LegacyImportModal from '@/components/layout/LegacyImportModal';
 import PageTransition from '@/components/layout/PageTransition';
 
+/**
+ * Authenticated dashboard shell: top navigation (desktop) + bottom tab bar (phone),
+ * 1360px max container width, 40px desktop padding / 16px phone padding.
+ */
 export default async function DashboardLayout({
   children,
 }: {
@@ -24,17 +28,9 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-x-hidden" style={{ background: 'var(--bg-primary)' }}>
-      {/* Ambient Electric Blue Aura for the Main Dashboard */}
-      <div
-        className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[1200px] h-[360px] -z-0 blur-3xl opacity-20 dark:opacity-25"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 0%, var(--electric), transparent 75%)',
-        }}
-        aria-hidden="true"
-      />
+    <div className="min-h-screen flex flex-col relative overflow-x-hidden">
       <TopNav />
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 relative z-10">
+      <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 md:px-10 pt-5 pb-24 md:py-6 relative z-10">
         <PageTransition>{children}</PageTransition>
       </main>
       <LegacyImportModal />

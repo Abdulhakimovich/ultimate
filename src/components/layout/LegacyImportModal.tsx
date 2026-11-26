@@ -1,15 +1,22 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect } from 'react';
 import { Sparkles, Download, Loader2, AlertCircle, RotateCcw } from 'lucide-react';
 import { getProfile } from '@/lib/data/profile';
 import { getHabits } from '@/lib/data/habits';
-import { getLegacyDataSummary, importLegacyData, skipLegacyImport, type LegacyDataSummary } from '@/lib/legacy-import';
+import {
+  getLegacyDataSummary,
+  importLegacyData,
+  skipLegacyImport,
+  type LegacyDataSummary,
+} from '@/lib/legacy-import';
 import { useHabitsStore } from '@/store/habitsStore';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { useToastStore } from '@/stores/toastStore';
+import Modal from '@/components/ui/Modal';
+import IconSquare from '@/components/ui/IconSquare';
+import Button from '@/components/ui/Button';
 
 export default function LegacyImportModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -31,15 +38,11 @@ export default function LegacyImportModal() {
       try {
         const profile = await getProfile();
         if (isCancelled || !profile) return;
-
-        // If local import has already been completed or skipped
         if (profile.local_import_done_at) return;
 
-        // Check if account already has habits
         const existingHabits = await getHabits();
         if (isCancelled || existingHabits.length > 0) return;
 
-        // Check if browser has legacy data
         const legacySummary = getLegacyDataSummary();
         if (legacySummary.hasData) {
           setSummary(legacySummary);
@@ -51,7 +54,6 @@ export default function LegacyImportModal() {
     }
 
     checkImportEligibility();
-
     return () => {
       isCancelled = true;
     };
@@ -68,11 +70,10 @@ export default function LegacyImportModal() {
           language === 'ru'
             ? 'Данные успешно импортированы в ваш аккаунт!'
             : language === 'uz'
-            ? "Ma'lumotlar hisobingizga muvaffaqiyatli yuklandi!"
-            : 'Data successfully imported to your account!',
+              ? "Ma'lumotlar hisobingizga muvaffaqiyatli yuklandi!"
+              : 'Data successfully imported to your account!',
         variant: 'success',
       });
-      // Refresh stores so UI updates without page refresh
       await loadHabits();
       await loadCompletions(currentMonth.getFullYear(), currentMonth.getMonth() + 1);
       await loadMonthlyGoal(currentMonth.getFullYear(), currentMonth.getMonth() + 1);
@@ -84,18 +85,18 @@ export default function LegacyImportModal() {
         err instanceof Error
           ? err.message
           : language === 'ru'
-          ? 'Не удалось импортировать данные'
-          : language === 'uz'
-          ? "Ma'lumotlarni import qilishda xatolik yuz berdi"
-          : 'Failed to import data';
+            ? 'Не удалось импортировать данные'
+            : language === 'uz'
+              ? "Ma'lumotlarni import qilishda xatolik yuz berdi"
+              : 'Failed to import data';
       setImportError(errMsg);
       useToastStore.getState().addToast({
         message:
           language === 'ru'
             ? 'Ошибка импорта данных'
             : language === 'uz'
-            ? 'Ma‘lumotlarni yuklashda xatolik yuz berdi'
-            : 'Failed to import data',
+              ? "Ma'lumotlarni yuklashda xatolik yuz berdi"
+              : 'Failed to import data',
         variant: 'error',
       });
     } finally {
@@ -119,117 +120,84 @@ export default function LegacyImportModal() {
     language === 'ru'
       ? 'Найдены локальные данные'
       : language === 'uz'
-      ? 'Lokal ma‘lumotlar topildi'
-      : 'Local browser data found';
+        ? "Lokal ma'lumotlar topildi"
+        : 'Local browser data found';
 
   const bodyText =
     language === 'ru'
       ? `Мы обнаружили ${summary.habitsCount} привычек, ${summary.completionsCount} отметок и ${summary.tasksCount} задач в этом браузере. Импортировать их в ваш аккаунт?`
       : language === 'uz'
-      ? `Ushbu brauzerda ${summary.habitsCount} ta odat, ${summary.completionsCount} ta bajarilish va ${summary.tasksCount} ta vazifa topildi. Ularni hisobingizga import qilinsinmi?`
-      : `We found ${summary.habitsCount} habits, ${summary.completionsCount} completions, and ${summary.tasksCount} tasks saved in this browser. Import into your account?`;
+        ? `Ushbu brauzerda ${summary.habitsCount} ta odat, ${summary.completionsCount} ta bajarilish va ${summary.tasksCount} ta vazifa topildi. Ularni hisobingizga import qilinsinmi?`
+        : `We found ${summary.habitsCount} habits, ${summary.completionsCount} completions, and ${summary.tasksCount} tasks saved in this browser. Import into your account?`;
 
   const importBtnText = importError
     ? language === 'ru'
       ? 'Повторить'
       : language === 'uz'
-      ? 'Qayta urinish'
-      : 'Retry'
+        ? 'Qayta urinish'
+        : 'Retry'
     : language === 'ru'
-    ? 'Импортировать'
-    : language === 'uz'
-    ? 'Import qilish'
-    : 'Import';
+      ? 'Импортировать'
+      : language === 'uz'
+        ? 'Import qilish'
+        : 'Import';
 
   const skipBtnText =
-    language === 'ru' ? 'Пропустить' : language === 'uz' ? 'O‘tkazib yuborish' : 'Skip';
+    language === 'ru' ? 'Пропустить' : language === 'uz' ? "O'tkazib yuborish" : 'Skip';
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="w-full max-w-md rounded-2xl p-6 shadow-2xl relative border-hairline"
-          style={{
-            background: 'var(--bg-card)',
-            color: 'var(--text-primary)',
-          }}
-        >
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[var(--electric-glow)] border border-[var(--border-bright)]">
-              <Sparkles size={20} style={{ color: 'var(--electric)' }} />
-            </div>
-            <div>
-              <h2 className="font-display text-base font-bold">{titleText}</h2>
-              <p className="text-xs text-[var(--text-muted)]">Ultimate Cloud Sync</p>
-            </div>
-          </div>
+    <Modal isOpen={isOpen} onClose={handleSkip} title={titleText} size="md">
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <IconSquare size="md">
+            <Sparkles size={18} />
+          </IconSquare>
+          <p className="text-sm text-[var(--text-2)] leading-relaxed">{bodyText}</p>
+        </div>
 
-          <p className="text-xs leading-relaxed mt-2" style={{ color: 'var(--text-secondary)' }}>
-            {bodyText}
-          </p>
-
-          {/* Inline error alert on failure */}
-          {importError && (
-            <div
-              className="mt-3 p-3 rounded-xl flex items-start gap-2.5 text-xs animate-shake"
-              style={{
-                background: 'rgba(239, 68, 68, 0.12)',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: 'var(--accent-red)',
-              }}
-            >
-              <AlertCircle size={15} className="shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="font-semibold">
-                  {language === 'ru'
-                    ? 'Ошибка импорта'
-                    : language === 'uz'
+        {importError && (
+          <div className="p-3 border border-[var(--line-strong)] bg-[var(--glow-soft)] flex items-start gap-2.5 text-xs text-[var(--text)]">
+            <AlertCircle size={15} className="shrink-0 mt-0.5 text-[var(--electric-text)]" />
+            <div className="flex-1">
+              <p className="font-semibold">
+                {language === 'ru'
+                  ? 'Ошибка импорта'
+                  : language === 'uz'
                     ? 'Import xatoligi'
                     : 'Import failed'}
-                </p>
-                <p className="text-xs opacity-90 mt-0.5">{importError}</p>
-              </div>
+              </p>
+              <p className="text-[var(--text-2)] mt-0.5">{importError}</p>
             </div>
-          )}
-
-          <div className="mt-6 flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={handleSkip}
-              disabled={isImporting}
-              className="px-4 py-2 rounded-xl text-xs font-semibold transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-50"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              {skipBtnText}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleImport}
-              disabled={isImporting}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all hover:scale-105 active:scale-95 shadow-md disabled:opacity-50"
-              style={{
-                background: '#0A5FD6',
-              }}
-            >
-              {isImporting ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" />
-                  <span>{language === 'ru' ? 'Импорт...' : 'Importing...'}</span>
-                </>
-              ) : (
-                <>
-                  {importError ? <RotateCcw size={14} /> : <Download size={14} />}
-                  <span>{importBtnText}</span>
-                </>
-              )}
-            </button>
           </div>
-        </motion.div>
+        )}
+
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <Button variant="ghost" size="sm" onClick={handleSkip} disabled={isImporting}>
+            {skipBtnText}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleImport}
+            disabled={isImporting}
+            leftIcon={
+              isImporting ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : importError ? (
+                <RotateCcw size={14} />
+              ) : (
+                <Download size={14} />
+              )
+            }
+          >
+            {isImporting
+              ? language === 'ru'
+                ? 'Импорт...'
+                : 'Importing...'
+              : importBtnText}
+          </Button>
+        </div>
       </div>
-    </AnimatePresence>
+    </Modal>
   );
 }
