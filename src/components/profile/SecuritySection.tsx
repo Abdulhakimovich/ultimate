@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Shield, Lock, Eye, EyeOff, Loader2, LogOut } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
@@ -9,11 +9,17 @@ import { useToastStore } from '@/stores/toastStore';
 import { useSignOut } from '@/hooks/useSignOut';
 import { MIN_PASSWORD_LENGTH } from '@/lib/constants';
 import { t } from '@/lib/i18n';
+import HudPanel from '@/components/ui/HudPanel';
+import Field from '@/components/ui/Field';
+import Button from '@/components/ui/Button';
 
 interface Props {
   user: SupabaseUser | null;
 }
 
+/**
+ * Security section: password change form (min 8 chars via Field) and neutral ghost Sign Out action.
+ */
 export default function SecuritySection({ user }: Props) {
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
@@ -27,16 +33,14 @@ export default function SecuritySection({ user }: Props) {
   const [loading, setLoading] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  // Check if user signed up with email/password
   const isEmailUser = Boolean(
     user?.identities?.some((id) => id.provider === 'email') ||
       (user?.app_metadata?.providers &&
         Array.isArray(user.app_metadata.providers) &&
         user.app_metadata.providers.includes('email')) ||
-      user?.app_metadata?.provider === 'email'
+      user?.app_metadata?.provider === 'email',
   );
 
-  // Hide this card for users who only have Google sign-in
   if (!isEmailUser) {
     return null;
   }
@@ -70,7 +74,8 @@ export default function SecuritySection({ user }: Props) {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to update password';
+      const msg =
+        err instanceof Error ? err.message : 'Failed to update password';
       setError(msg);
     } finally {
       setLoading(false);
@@ -83,119 +88,86 @@ export default function SecuritySection({ user }: Props) {
   };
 
   return (
-    <div className="surface-card rounded-2xl p-5 border-hairline space-y-4">
-      <div className="flex items-center gap-2">
-        <Shield size={16} className="text-[var(--electric)]" />
-        <h2 className="font-display font-bold text-base tracking-tight" style={{ color: 'var(--text-primary)' }}>
+    <HudPanel className="p-5 sm:p-6 space-y-5">
+      <div className="flex items-center gap-2.5">
+        <Shield size={16} className="text-[var(--electric-text)]" />
+        <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
           {tr.profile.securityTitle}
         </h2>
       </div>
 
-      <form onSubmit={handlePasswordChange} className="space-y-3">
-        <div className="space-y-1">
-          <label className="block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            {tr.profile.newPassword}
-          </label>
-          <div className="relative">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={newPassword}
-              onChange={(e) => {
-                setNewPassword(e.target.value);
-                if (error) setError(null);
-              }}
-              placeholder={tr.profile.passwordPlaceholder}
-              className="w-full px-3.5 py-2 pr-10 rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[var(--electric)]"
-              style={{
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--border)',
-                color: 'var(--text-primary)',
-              }}
-            />
+      <form onSubmit={handlePasswordChange} className="space-y-4">
+        <Field
+          type={showPassword ? 'text' : 'password'}
+          label={tr.profile.newPassword}
+          hint={tr.profile.passwordMinLength}
+          value={newPassword}
+          onChange={(e) => {
+            setNewPassword(e.target.value);
+            if (error) setError(null);
+          }}
+          placeholder={tr.profile.passwordPlaceholder}
+          rightSlot={
             <button
               type="button"
               onClick={() => setShowPassword((p) => !p)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
-          </div>
-        </div>
+          }
+        />
 
-        <div className="space-y-1">
-          <label className="block text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-            {tr.profile.confirmPassword}
-          </label>
-          <input
-            type={showPassword ? 'text' : 'password'}
-            value={confirmPassword}
-            onChange={(e) => {
-              setConfirmPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            placeholder={tr.profile.passwordPlaceholder}
-            className="w-full px-3.5 py-2 rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[var(--electric)]"
-            style={{
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border)',
-              color: 'var(--text-primary)',
-            }}
-          />
-        </div>
+        <Field
+          type={showPassword ? 'text' : 'password'}
+          label={tr.profile.confirmPassword}
+          value={confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            if (error) setError(null);
+          }}
+          placeholder={tr.profile.passwordPlaceholder}
+          error={error ?? undefined}
+        />
 
-        {error && (
-          <p className="text-xs font-medium" style={{ color: 'var(--accent-red)' }}>
-            {error}
-          </p>
-        )}
-
-        <div className="pt-1 flex items-center justify-between">
-          <button
-            type="submit"
-            disabled={loading || !newPassword}
-            className="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{
-              background: 'linear-gradient(135deg, var(--electric), var(--blue-neon))',
-              color: '#000',
-            }}
-          >
-            {loading ? (
-              <>
-                <Loader2 size={13} className="animate-spin" />
-                <span>{tr.ui.loading}</span>
-              </>
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          disabled={loading || !newPassword}
+          className="w-full sm:w-auto"
+          leftIcon={
+            loading ? (
+              <Loader2 size={14} className="animate-spin" />
             ) : (
-              <>
-                <Lock size={13} />
-                <span>{tr.profile.changePassword}</span>
-              </>
-            )}
-          </button>
-        </div>
+              <Lock size={14} />
+            )
+          }
+        >
+          {loading ? tr.ui.loading : tr.profile.changePassword}
+        </Button>
       </form>
 
-      <div style={{ borderTop: '1px solid var(--border)', margin: '16px 0 12px 0' }} />
-
-      <div className="flex items-center justify-between">
-        <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-          {tr.ui.signOut}
-        </span>
-        <button
-          type="button"
-          onClick={handleSignOut}
+      <div className="pt-4 border-t border-[var(--line)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span className="text-xs text-[var(--text-2)]">{tr.ui.signOut}</span>
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={signingOut}
-          className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border"
-          style={{
-            color: 'var(--accent-red)',
-            borderColor: 'rgba(239, 68, 68, 0.3)',
-            background: 'rgba(239, 68, 68, 0.08)',
-          }}
+          onClick={handleSignOut}
+          className="w-full sm:w-auto"
+          leftIcon={
+            signingOut ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <LogOut size={14} />
+            )
+          }
         >
-          {signingOut ? <Loader2 size={13} className="animate-spin" /> : <LogOut size={13} />}
-          <span>{tr.ui.signOut}</span>
-        </button>
+          {tr.ui.signOut}
+        </Button>
       </div>
-    </div>
+    </HudPanel>
   );
 }

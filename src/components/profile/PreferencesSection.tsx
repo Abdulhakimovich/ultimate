@@ -1,14 +1,26 @@
 'use client';
 
-import React from 'react';
-import { Sliders, Sun, Moon, Globe, Volume2, VolumeX, Smartphone } from 'lucide-react';
+import { useState } from 'react';
+import { Sliders, Sun, Moon, Monitor } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
 import { useThemeStore } from '@/store/themeStore';
 import { useFeedbackStore } from '@/store/feedbackStore';
+import { useMounted } from '@/hooks/useMounted';
 import { playCheckSound } from '@/lib/feedback';
 import { t, LANGUAGE_OPTIONS, type Language } from '@/lib/i18n';
+import HudPanel from '@/components/ui/HudPanel';
+import Segmented from '@/components/ui/Segmented';
+import Toggle from '@/components/ui/Toggle';
 
+type ThemeChoice = 'light' | 'dark' | 'system';
+
+/**
+ * Preferences HUD panel:
+ * Theme Segmented (light / dark / system), Language Segmented (RU / EN / UZ),
+ * and accessible sharp Toggles for sound effects and haptics.
+ */
 export default function PreferencesSection() {
+  const mounted = useMounted();
   const language = useLanguageStore((s) => s.language);
   const setLanguage = useLanguageStore((s) => s.setLanguage);
 
@@ -23,6 +35,34 @@ export default function PreferencesSection() {
 
   const tr = t(language);
 
+  const [themePref, setThemePref] = useState<ThemeChoice>(() => {
+    if (typeof window === 'undefined') return 'dark';
+    const stored = localStorage.getItem('ult_theme');
+    if (stored === 'system') return 'system';
+    return stored === 'light' ? 'light' : 'dark';
+  });
+
+  const activeThemeChoice: ThemeChoice = mounted
+    ? themePref === 'system'
+      ? 'system'
+      : theme
+    : 'dark';
+
+  const handleThemeChange = (choice: ThemeChoice) => {
+    setThemePref(choice);
+    if (choice === 'system') {
+      const resolved = window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light';
+      setTheme(resolved);
+      try {
+        localStorage.setItem('ult_theme', 'system');
+      } catch {}
+    } else {
+      setTheme(choice);
+    }
+  };
+
   const handleSoundToggle = () => {
     toggleSound();
     if (!soundEnabled) {
@@ -31,182 +71,100 @@ export default function PreferencesSection() {
   };
 
   return (
-    <div className="surface-card rounded-2xl p-5 border-hairline space-y-4">
-      <div className="flex items-center gap-2">
-        <Sliders size={16} className="text-[var(--electric)]" />
-        <h2 className="font-display font-bold text-base tracking-tight" style={{ color: 'var(--text-primary)' }}>
+    <HudPanel className="p-5 sm:p-6 space-y-5">
+      <div className="flex items-center gap-2.5">
+        <Sliders size={16} className="text-[var(--electric-text)]" />
+        <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
           {tr.profile.preferencesTitle}
         </h2>
       </div>
 
-      <div className="divide-y divide-[var(--border)]">
-        {/* Theme Preference */}
-        <div className="py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ background: 'var(--electric-glow)', color: 'var(--electric)' }}
-            >
-              {theme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
-            </div>
-            <div>
-              <span className="text-sm font-semibold block" style={{ color: 'var(--text-primary)' }}>
-                {tr.ui.theme}
-              </span>
-              <span className="text-xs block" style={{ color: 'var(--text-secondary)' }}>
-                {theme === 'dark' ? tr.ui.themeDark : tr.ui.themeLight}
-              </span>
-            </div>
+      <div className="divide-y divide-[var(--line)]">
+        {/* Theme Segmented: Light / Dark / System */}
+        <div className="pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span className="block text-sm font-semibold text-[var(--text)]">
+              {tr.ui.theme}
+            </span>
+            <span className="block text-xs text-[var(--text-2)] mt-0.5">
+              {activeThemeChoice === 'system'
+                ? tr.ui.themeSystem
+                : activeThemeChoice === 'dark'
+                  ? tr.ui.themeDark
+                  : tr.ui.themeLight}
+            </span>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border-hairline">
-            <button
-              type="button"
-              onClick={() => setTheme('light')}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all"
-              style={{
-                background: theme === 'light' ? 'var(--bg-card)' : 'transparent',
-                color: theme === 'light' ? 'var(--electric)' : 'var(--text-secondary)',
-                boxShadow: theme === 'light' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              }}
-            >
-              <Sun size={13} />
-              <span>{tr.ui.themeLight.split(' ')[0]}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme('dark')}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all"
-              style={{
-                background: theme === 'dark' ? 'var(--bg-card)' : 'transparent',
-                color: theme === 'dark' ? 'var(--electric)' : 'var(--text-secondary)',
-                boxShadow: theme === 'dark' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              }}
-            >
-              <Moon size={13} />
-              <span>{tr.ui.themeDark.split(' ')[0]}</span>
-            </button>
-          </div>
+          <Segmented<ThemeChoice>
+            size="sm"
+            value={activeThemeChoice}
+            onChange={handleThemeChange}
+            ariaLabel={tr.ui.theme}
+            className="w-full sm:w-auto"
+            options={[
+              {
+                value: 'light',
+                label: tr.ui.themeLight.split(' ')[0],
+                icon: <Sun size={13} />,
+              },
+              {
+                value: 'dark',
+                label: tr.ui.themeDark.split(' ')[0],
+                icon: <Moon size={13} />,
+              },
+              {
+                value: 'system',
+                label: tr.ui.themeSystem,
+                icon: <Monitor size={13} />,
+              },
+            ]}
+          />
         </div>
 
-        {/* Language Preference */}
-        <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ background: 'var(--electric-glow)', color: 'var(--electric)' }}
-            >
-              <Globe size={15} />
-            </div>
-            <div>
-              <span className="text-sm font-semibold block" style={{ color: 'var(--text-primary)' }}>
-                {tr.ui.language}
-              </span>
-              <span className="text-xs block" style={{ color: 'var(--text-secondary)' }}>
-                {LANGUAGE_OPTIONS.find((l) => l.code === language)?.fullLabel}
-              </span>
-            </div>
+        {/* Language Segmented: RU / EN / UZ */}
+        <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span className="block text-sm font-semibold text-[var(--text)]">
+              {tr.ui.language}
+            </span>
+            <span className="block text-xs text-[var(--text-2)] mt-0.5">
+              {LANGUAGE_OPTIONS.find((l) => l.code === language)?.fullLabel}
+            </span>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border-hairline self-start sm:self-auto">
-            {LANGUAGE_OPTIONS.map((opt) => (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => setLanguage(opt.code as Language)}
-                className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all"
-                style={{
-                  background: language === opt.code ? 'var(--bg-card)' : 'transparent',
-                  color: language === opt.code ? 'var(--electric)' : 'var(--text-secondary)',
-                  boxShadow: language === opt.code ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <Segmented<Language>
+            size="sm"
+            value={language}
+            onChange={(val) => setLanguage(val)}
+            ariaLabel={tr.ui.language}
+            className="w-full sm:w-auto"
+            options={LANGUAGE_OPTIONS.map((opt) => ({
+              value: opt.code,
+              label: opt.label,
+            }))}
+          />
         </div>
 
-        {/* Sound Effects Preference */}
-        <div className="py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ background: 'var(--electric-glow)', color: 'var(--electric)' }}
-            >
-              {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-            </div>
-            <div>
-              <span className="text-sm font-semibold block" style={{ color: 'var(--text-primary)' }}>
-                {tr.profile.sound}
-              </span>
-              <span className="text-xs block" style={{ color: 'var(--text-secondary)' }}>
-                {tr.profile.soundDesc}
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={soundEnabled}
-            onClick={handleSoundToggle}
-            className="w-11 h-6 rounded-full transition-colors relative flex items-center p-0.5 flex-shrink-0"
-            style={{
-              background: soundEnabled ? 'var(--electric)' : 'var(--bg-elevated)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            <div
-              className="w-4.5 h-4.5 rounded-full bg-white transition-transform"
-              style={{
-                transform: soundEnabled ? 'translateX(20px)' : 'translateX(0)',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
-              }}
-            />
-          </button>
+        {/* Sound Effects Toggle */}
+        <div className="py-4">
+          <Toggle
+            checked={soundEnabled}
+            onChange={handleSoundToggle}
+            label={tr.profile.sound}
+            description={tr.profile.soundDesc}
+          />
         </div>
 
-        {/* Haptics Preference */}
-        <div className="py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ background: 'var(--electric-glow)', color: 'var(--electric)' }}
-            >
-              <Smartphone size={15} />
-            </div>
-            <div>
-              <span className="text-sm font-semibold block" style={{ color: 'var(--text-primary)' }}>
-                {tr.profile.haptics}
-              </span>
-              <span className="text-xs block" style={{ color: 'var(--text-secondary)' }}>
-                {tr.profile.hapticsDesc}
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={hapticsEnabled}
-            onClick={toggleHaptics}
-            className="w-11 h-6 rounded-full transition-colors relative flex items-center p-0.5 flex-shrink-0"
-            style={{
-              background: hapticsEnabled ? 'var(--electric)' : 'var(--bg-elevated)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            <div
-              className="w-4.5 h-4.5 rounded-full bg-white transition-transform"
-              style={{
-                transform: hapticsEnabled ? 'translateX(20px)' : 'translateX(0)',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
-              }}
-            />
-          </button>
+        {/* Haptics Toggle */}
+        <div className="pt-4">
+          <Toggle
+            checked={hapticsEnabled}
+            onChange={() => toggleHaptics()}
+            label={tr.profile.haptics}
+            description={tr.profile.hapticsDesc}
+          />
         </div>
       </div>
-    </div>
+    </HudPanel>
   );
 }

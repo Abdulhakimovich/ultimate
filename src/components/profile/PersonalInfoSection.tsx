@@ -1,12 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { User, Check, Loader2 } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
 import { useProfileStore } from '@/store/profileStore';
 import { useToastStore } from '@/stores/toastStore';
 import { t } from '@/lib/i18n';
+import HudPanel from '@/components/ui/HudPanel';
+import Field from '@/components/ui/Field';
+import Button from '@/components/ui/Button';
 
+/**
+ * Editable personal display name section using sharp Field and primary Button.
+ */
 export default function PersonalInfoSection() {
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
@@ -44,7 +50,7 @@ export default function PersonalInfoSection() {
       await saveProfile({ display_name: trimmed });
       addToast({ message: tr.profile.nameSaved, variant: 'success' });
     } catch {
-      // Error is handled in profileStore with rollback
+      // Error toast and rollback handled by profileStore
     } finally {
       setSaving(false);
     }
@@ -53,70 +59,50 @@ export default function PersonalInfoSection() {
   const isChanged = (profile?.display_name || '') !== name.trim();
 
   return (
-    <div className="surface-card rounded-2xl p-5 border-hairline space-y-4">
-      <div className="flex items-center gap-2">
-        <User size={16} className="text-[var(--electric)]" />
-        <h2 className="font-display font-bold text-base tracking-tight" style={{ color: 'var(--text-primary)' }}>
+    <HudPanel className="p-5 sm:p-6 space-y-4">
+      <div className="flex items-center gap-2.5">
+        <User size={16} className="text-[var(--electric-text)]" />
+        <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
           {tr.profile.personalInfo}
         </h2>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <div>
-          <label htmlFor="displayName" className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-            {tr.profile.editName}
-          </label>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <input
-              id="displayName"
-              type="text"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (error) setError(null);
-              }}
-              placeholder={tr.profile.namePlaceholder}
-              maxLength={60}
-              className="flex-1 px-3.5 py-2 rounded-xl text-sm transition-all focus:outline-none focus:ring-2 focus:ring-[var(--electric)]"
-              style={{
-                background: 'var(--bg-elevated)',
-                border: error ? '1px solid var(--accent-red)' : '1px solid var(--border)',
-                color: 'var(--text-primary)',
-              }}
-            />
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col sm:flex-row sm:items-end gap-3"
+      >
+        <Field
+          id="displayName"
+          type="text"
+          containerClassName="flex-1"
+          label={tr.profile.editName}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (error) setError(null);
+          }}
+          placeholder={tr.profile.namePlaceholder}
+          maxLength={60}
+          error={error ?? undefined}
+        />
 
-            <button
-              type="submit"
-              disabled={saving || !isChanged}
-              className="px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{
-                background: isChanged
-                  ? 'linear-gradient(135deg, var(--electric), var(--blue-neon))'
-                  : 'var(--bg-elevated)',
-                color: isChanged ? '#000' : 'var(--text-muted)',
-                border: isChanged ? 'none' : '1px solid var(--border)',
-              }}
-            >
-              {saving ? (
-                <>
-                  <Loader2 size={13} className="animate-spin" />
-                  <span>{tr.ui.loading}</span>
-                </>
-              ) : (
-                <>
-                  <Check size={13} />
-                  <span>{tr.ui.save}</span>
-                </>
-              )}
-            </button>
-          </div>
-          {error && (
-            <p className="text-xs mt-1.5 font-medium" style={{ color: 'var(--accent-red)' }}>
-              {error}
-            </p>
-          )}
-        </div>
+        <Button
+          type="submit"
+          variant={isChanged ? 'primary' : 'ghost'}
+          size="md"
+          disabled={saving || !isChanged}
+          className="w-full sm:w-auto"
+          leftIcon={
+            saving ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Check size={14} />
+            )
+          }
+        >
+          {saving ? tr.ui.loading : tr.ui.save}
+        </Button>
       </form>
-    </div>
+    </HudPanel>
   );
 }

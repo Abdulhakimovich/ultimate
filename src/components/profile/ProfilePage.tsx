@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -8,6 +8,9 @@ import { useProfileStore } from '@/store/profileStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
 import Skeleton from '@/components/ui/Skeleton';
+import HudPanel from '@/components/ui/HudPanel';
+import IconSquare from '@/components/ui/IconSquare';
+import Button from '@/components/ui/Button';
 import { getAllHabits } from '@/lib/data/habits';
 import { getAllCompletions } from '@/lib/data/completions';
 import { computeStreaks, computeThisMonthRate, type HabitStats } from '@/lib/stats';
@@ -21,6 +24,9 @@ import SecuritySection from './SecuritySection';
 import DataSection from './DataSection';
 import DangerSection from './DangerSection';
 
+/**
+ * Main Profile settings view combining HUD sections inside a clean centered max-w-3xl column.
+ */
 export default function ProfilePage() {
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
@@ -34,33 +40,30 @@ export default function ProfilePage() {
   const [localCompletions, setLocalCompletions] = useState<HabitCompletion[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
 
-  // Fetch auth user for email and provider identification
   useEffect(() => {
     try {
       const supabase = createClient();
-      supabase.auth.getUser().then(({ data }) => {
-        if (data?.user) setAuthUser(data.user);
-      }).catch(() => {});
+      supabase.auth
+        .getUser()
+        .then(({ data }) => {
+          if (data?.user) setAuthUser(data.user);
+        })
+        .catch(() => {});
     } catch {}
   }, []);
 
-  // Ensure profile is loaded if user navigated directly to /profile
   useEffect(() => {
     if (!profile && !profileLoading) {
       loadProfile();
     }
   }, [profile, profileLoading, loadProfile]);
 
-  // Load habits and all completions for stats
   useEffect(() => {
     let isMounted = true;
     async function loadStatsData() {
       setDataLoading(true);
       try {
-        const [h, c] = await Promise.all([
-          getAllHabits(),
-          getAllCompletions(),
-        ]);
+        const [h, c] = await Promise.all([getAllHabits(), getAllCompletions()]);
         if (!isMounted) return;
         setLocalHabits(h);
         setLocalCompletions(c);
@@ -90,76 +93,70 @@ export default function ProfilePage() {
     };
   }, [localHabits, localCompletions]);
 
-  // Loading skeleton state
   if (profileLoading) {
     return (
-      <div className="max-w-2xl mx-auto py-6 px-3 space-y-4">
-        <div className="surface-card rounded-2xl p-5 border-hairline flex items-center gap-4">
-          <Skeleton width="64px" height="64px" rounded="rounded-2xl" />
-          <div className="space-y-2 flex-1">
-            <Skeleton width="40%" height="20px" />
+      <div className="max-w-3xl mx-auto space-y-5 pb-8">
+        <HudPanel className="p-6 flex items-center gap-5">
+          <Skeleton width="72px" height="72px" />
+          <div className="space-y-2.5 flex-1">
+            <Skeleton width="42%" height="22px" />
             <Skeleton width="60%" height="14px" />
           </div>
-        </div>
+        </HudPanel>
         <ProgressSection stats={null} loading={true} />
-        <div className="surface-card rounded-2xl p-5 border-hairline space-y-3">
-          <Skeleton width="30%" height="16px" />
-          <Skeleton width="100%" height="40px" />
-        </div>
+        <Skeleton height={140} />
       </div>
     );
   }
 
-  // Error card with retry button if profile failed to load
   if (!profile) {
     return (
-      <div className="max-w-md mx-auto py-16 px-4 text-center">
-        <div className="surface-card rounded-2xl p-6 border-hairline space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-[rgba(239,68,68,0.12)] text-[var(--accent-red)] flex items-center justify-center mx-auto">
-            <AlertCircle size={24} />
+      <div className="max-w-md mx-auto py-12">
+        <HudPanel className="p-6 text-center space-y-4">
+          <div className="flex justify-center">
+            <IconSquare size="lg">
+              <AlertCircle size={20} />
+            </IconSquare>
           </div>
-          <div>
-            <h2 className="font-display font-bold text-base mb-1" style={{ color: 'var(--text-primary)' }}>
+          <div className="space-y-1">
+            <h2 className="font-display font-bold text-base text-[var(--text)]">
               {tr.profile.profileLoadError}
             </h2>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <p className="text-xs text-[var(--text-2)]">
               {tr.auth.loginSubtitle}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => loadProfile()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all bg-[var(--blue-button)] hover:opacity-95 shadow-md"
+            leftIcon={<RefreshCw size={14} />}
           >
-            <RefreshCw size={13} />
-            <span>{tr.profile.retryLoad}</span>
-          </button>
-        </div>
+            {tr.profile.retryLoad}
+          </Button>
+        </HudPanel>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-4 sm:py-6 px-2 sm:px-3 space-y-4 pb-16">
-      {/* 1. Header */}
-      <ProfileHeader profile={profile} email={authUser?.email || null} />
+    <div className="max-w-3xl mx-auto space-y-5 pb-8">
+      <ProfileHeader
+        profile={profile}
+        email={authUser?.email || null}
+        currentStreak={stats.currentStreak}
+      />
 
-      {/* 2. Your Progress */}
       <ProgressSection stats={stats} loading={dataLoading} />
 
-      {/* 3. Personal Info */}
       <PersonalInfoSection />
 
-      {/* 4. Preferences */}
       <PreferencesSection />
 
-      {/* 5. Security (hidden if Google-only) */}
       <SecuritySection user={authUser} />
 
-      {/* 6. Your Data */}
       <DataSection />
 
-      {/* 7. Danger Zone */}
       <DangerSection email={authUser?.email || null} />
     </div>
   );

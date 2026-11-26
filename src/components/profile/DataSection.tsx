@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Database, Download, Loader2 } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
 import { useToastStore } from '@/stores/toastStore';
@@ -11,7 +11,12 @@ import { getAllCompletions } from '@/lib/data/completions';
 import { getAllGoals } from '@/lib/data/goals';
 import { getAllTasks } from '@/lib/data/tasks';
 import { getAllEntries } from '@/lib/data/entries';
+import HudPanel from '@/components/ui/HudPanel';
+import Button from '@/components/ui/Button';
 
+/**
+ * Full account JSON export section.
+ */
 export default function DataSection() {
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
@@ -21,14 +26,15 @@ export default function DataSection() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const [profile, habits, completions, goals, tasks, entries] = await Promise.all([
-        getProfile(),
-        getAllHabits(),
-        getAllCompletions(),
-        getAllGoals(),
-        getAllTasks(),
-        getAllEntries(),
-      ]);
+      const [profile, habits, completions, goals, tasks, entries] =
+        await Promise.all([
+          getProfile(),
+          getAllHabits(),
+          getAllCompletions(),
+          getAllGoals(),
+          getAllTasks(),
+          getAllEntries(),
+        ]);
 
       const exportPayload = {
         app: 'Ultimate Habit Tracker',
@@ -65,41 +71,34 @@ export default function DataSection() {
   };
 
   return (
-    <div className="surface-card rounded-2xl p-5 border-hairline space-y-4">
-      <div className="flex items-center gap-2">
-        <Database size={16} className="text-[var(--electric)]" />
-        <h2 className="font-display font-bold text-base tracking-tight" style={{ color: 'var(--text-primary)' }}>
+    <HudPanel className="p-5 sm:p-6 space-y-4">
+      <div className="flex items-center gap-2.5">
+        <Database size={16} className="text-[var(--electric-text)]" />
+        <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
           {tr.profile.dataTitle}
         </h2>
       </div>
 
-      <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+      <p className="text-xs sm:text-sm text-[var(--text-2)] leading-relaxed">
         {tr.profile.downloadData}
       </p>
 
-      <button
-        type="button"
-        onClick={handleExport}
+      <Button
+        variant="ghost"
+        size="md"
         disabled={exporting}
-        className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-        style={{
-          background: 'var(--bg-elevated)',
-          border: '1px solid var(--border-bright)',
-          color: 'var(--text-primary)',
-        }}
+        onClick={handleExport}
+        className="w-full sm:w-auto"
+        leftIcon={
+          exporting ? (
+            <Loader2 size={15} className="animate-spin text-[var(--electric-text)]" />
+          ) : (
+            <Download size={15} className="text-[var(--electric-text)]" />
+          )
+        }
       >
-        {exporting ? (
-          <>
-            <Loader2 size={14} className="animate-spin text-[var(--electric)]" />
-            <span>{tr.profile.downloadingData}</span>
-          </>
-        ) : (
-          <>
-            <Download size={14} className="text-[var(--electric)]" />
-            <span>{tr.profile.downloadData}</span>
-          </>
-        )}
-      </button>
-    </div>
+        {exporting ? tr.profile.downloadingData : tr.profile.downloadData}
+      </Button>
+    </HudPanel>
   );
 }
