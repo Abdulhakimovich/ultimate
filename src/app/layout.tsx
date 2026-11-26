@@ -1,30 +1,27 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Space_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import '@/styles/globals.css';
 import ThemeProvider from '@/components/providers/ThemeProvider';
 import PwaProvider from '@/components/providers/PwaProvider';
 
 const inter = Inter({
+  weight: ['400', '500', '600'],
   subsets: ['latin', 'latin-ext', 'cyrillic'],
   display: 'swap',
   variable: '--font-sans',
 });
 
 const spaceGrotesk = Space_Grotesk({
+  weight: ['500', '600', '700'],
   subsets: ['latin', 'latin-ext'],
   display: 'swap',
   variable: '--font-display',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin', 'latin-ext', 'cyrillic'],
-  display: 'swap',
-  variable: '--font-mono',
-});
-
 export const metadata: Metadata = {
   title: 'Ultimate — Habit Tracker',
-  description: 'Next-level habit tracker: monthly tracker, weekly planner, analytics. Track in Russian, English, or Uzbek.',
+  description:
+    'Habit tracker built on Atomic Habits: monthly tracker, weekly planner, analytics. Track in Russian, English, or Uzbek.',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -42,13 +39,16 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0076F9',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#010208' },
+    { media: '(prefers-color-scheme: light)', color: '#EDF2FA' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
 };
 
-const themeScript = `(function(){try{var s=localStorage.getItem('ult_theme');var t=(s==='dark'||s==='light')?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);}catch(e){var fb=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',fb);}})();`;
+const themeScript = `(function(){try{var s=localStorage.getItem('ult_theme');var t=(s==='dark'||s==='light')?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){var fb=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',fb);document.documentElement.style.colorScheme=fb;}})();`;
 
 export default function RootLayout({
   children,
@@ -56,15 +56,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ru" suppressHydrationWarning className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="ru"
+      suppressHydrationWarning
+      className={`${inter.variable} ${spaceGrotesk.variable}`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} suppressHydrationWarning />
       </head>
-      <body className="min-h-screen antialiased font-sans" style={{ background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+      <body
+        className="min-h-screen antialiased font-sans"
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+      >
         <ThemeProvider>
-          <PwaProvider>
-            {children}
-          </PwaProvider>
+          <PwaProvider>{children}</PwaProvider>
         </ThemeProvider>
       </body>
     </html>

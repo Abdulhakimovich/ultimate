@@ -1,26 +1,27 @@
 'use client';
 
-import { motion } from 'framer-motion';
-
 export interface CheckboxProps {
   checked: boolean;
   onChange: () => void;
   size?: 'sm' | 'md';
+  /** Accepted for backwards compatibility; completed state always uses electric fill. */
   color?: string;
   ariaLabel?: string;
   disabled?: boolean;
 }
 
+/**
+ * Sharp 0-radius unified electric-blue checkbox with >=40px touch target.
+ */
 export default function Checkbox({
   checked,
   onChange,
   size = 'md',
-  color = 'var(--electric)',
   ariaLabel,
   disabled = false,
 }: CheckboxProps) {
   const dimensions = size === 'sm' ? 22 : 24;
-  const checkSize  = size === 'sm' ? 12 : 14;
+  const checkSize = size === 'sm' ? 12 : 14;
 
   return (
     <button
@@ -30,34 +31,39 @@ export default function Checkbox({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={onChange}
-      className="relative flex-shrink-0 rounded-md transition-all duration-150 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--electric)] before:content-[''] before:absolute before:-inset-2 before:min-w-[40px] before:min-h-[40px] before:pointer-events-auto flex items-center justify-center touch-manipulation"
+      className={[
+        'relative flex-shrink-0 rounded-none transition-all duration-150 cursor-pointer flex items-center justify-center touch-manipulation',
+        'before:content-[""] before:absolute before:-inset-2 before:min-w-[40px] before:min-h-[40px] before:pointer-events-auto',
+        'disabled:opacity-50 disabled:cursor-not-allowed',
+        checked ? 'animate-cell-pop' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style={{
         width: dimensions,
         height: dimensions,
-        border: `2px solid ${checked ? color : 'var(--border)'}`,
-        background: checked ? color : 'transparent',
-        boxShadow: checked ? `0 0 8px ${color}40` : 'none',
+        border: `1.5px solid ${checked ? 'var(--electric-fill)' : 'var(--line-strong)'}`,
+        background: checked ? 'var(--electric-fill)' : 'var(--off)',
+        boxShadow: checked ? '0 0 10px var(--glow)' : 'none',
       }}
     >
       {checked && (
-        <motion.svg
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.15, ease: 'backOut' }}
+        <svg
           width={checkSize}
           height={checkSize}
           viewBox="0 0 12 9"
           fill="none"
-          className="absolute inset-0 m-auto"
+          aria-hidden="true"
+          className="animate-check-pop"
         >
           <path
             d="M1.5 4.5L4.5 7.5L10.5 1.5"
             stroke="#FFFFFF"
             strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            strokeLinecap="square"
+            strokeLinejoin="miter"
           />
-        </motion.svg>
+        </svg>
       )}
     </button>
   );

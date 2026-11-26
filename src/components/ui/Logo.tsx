@@ -1,91 +1,103 @@
 'use client';
 
-import React from 'react';
-import Image from 'next/image';
-import { useThemeStore } from '@/store/themeStore';
-import { useMounted } from '@/hooks/useMounted';
-
 export interface LogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   variant?: 'auto' | 'dark' | 'light' | 'original' | 'badge';
   className?: string;
   showGlow?: boolean;
+  showWordmark?: boolean;
   priority?: boolean;
 }
 
-const SIZE_MAP = {
-  xs: { height: 22, width: 73 },
-  sm: { height: 32, width: 106 },
-  md: { height: 42, width: 139 },
-  lg: { height: 56, width: 185 },
-  xl: { height: 76, width: 252 },
+const SIZE_MAP: Record<
+  NonNullable<LogoProps['size']>,
+  { box: number; bolt: number; wordmark: string; gap: string; chamfer: string }
+> = {
+  xs: {
+    box: 26,
+    bolt: 15,
+    wordmark: 'text-sm tracking-[0.18em]',
+    gap: 'gap-2',
+    chamfer: 'clip-chamfer-logo-sm',
+  },
+  sm: {
+    box: 32,
+    bolt: 18,
+    wordmark: 'text-[17px] tracking-[0.2em]',
+    gap: 'gap-2.5',
+    chamfer: 'clip-chamfer-logo',
+  },
+  md: {
+    box: 36,
+    bolt: 20,
+    wordmark: 'text-lg tracking-[0.2em]',
+    gap: 'gap-3',
+    chamfer: 'clip-chamfer-logo',
+  },
+  lg: {
+    box: 42,
+    bolt: 23,
+    wordmark: 'text-xl tracking-[0.22em]',
+    gap: 'gap-3',
+    chamfer: 'clip-chamfer-logo',
+  },
+  xl: {
+    box: 48,
+    bolt: 26,
+    wordmark: 'text-2xl tracking-[0.22em]',
+    gap: 'gap-3.5',
+    chamfer: 'clip-chamfer-logo',
+  },
 };
 
+/**
+ * Chamfered electric-blue lightning square + Space Grotesk ULTIMATE wordmark.
+ */
 export default function Logo({
   size = 'sm',
-  variant = 'auto',
   className = '',
   showGlow = true,
-  priority = false,
+  showWordmark = true,
 }: LogoProps) {
-  const mounted = useMounted();
-  const theme = useThemeStore((s) => s.theme);
-
-  const dimensions = SIZE_MAP[size] || SIZE_MAP.sm;
-
-  // Determine active visual theme
-  const effectiveTheme = mounted ? theme : 'dark';
-  const isLight = variant === 'light' || (variant === 'auto' && effectiveTheme === 'light');
-
-  // Select asset
-  let src = '/ultimate-logo-dark-trimmed.png';
-  if (variant === 'original') {
-    src = '/ultimate-logo.jpg';
-  } else if (isLight) {
-    src = '/ultimate-logo-light-trimmed.png';
-  }
-
-  // Glow styles depending on theme
-  const glowStyle = showGlow
-    ? {
-        filter: isLight
-          ? 'drop-shadow(0 2px 8px rgba(0, 102, 204, 0.25))'
-          : 'drop-shadow(0 0 14px rgba(0, 240, 255, 0.45)) drop-shadow(0 0 28px rgba(0, 140, 255, 0.2))',
-      }
-    : {};
-
-  if (variant === 'badge') {
-    return (
-      <div
-        className={`relative inline-flex items-center px-3 py-1 rounded-xl bg-[#040711] border border-[rgba(0,240,255,0.3)] shadow-[0_0_16px_rgba(0,240,255,0.2)] transition-transform duration-200 hover:scale-105 ${className}`}
-      >
-        <Image
-          src="/ultimate-logo-dark-trimmed.png"
-          alt="ULTimate"
-          width={dimensions.width}
-          height={dimensions.height}
-          priority={priority}
-          className="object-contain"
-          style={glowStyle}
-        />
-      </div>
-    );
-  }
+  const spec = SIZE_MAP[size] ?? SIZE_MAP.sm;
 
   return (
-    <div
-      className={`relative inline-flex items-center select-none transition-transform duration-200 group-hover:scale-105 ${className}`}
-      style={{ height: dimensions.height }}
-    >
-      <Image
-        src={src}
-        alt="ULTimate"
-        width={dimensions.width}
-        height={dimensions.height}
-        priority={priority}
-        className="object-contain transition-opacity duration-300"
-        style={glowStyle}
-      />
-    </div>
+    <span className={`inline-flex items-center select-none ${spec.gap} ${className}`}>
+      <span
+        className="inline-flex shrink-0"
+        style={showGlow ? { filter: 'drop-shadow(0 0 12px var(--glow))' } : undefined}
+      >
+        <span
+          className={`inline-flex items-center justify-center ${spec.chamfer}`}
+          style={{
+            width: spec.box,
+            height: spec.box,
+            background:
+              'linear-gradient(135deg, var(--electric) 0%, var(--electric-fill) 58%, var(--electric-deep) 100%)',
+          }}
+        >
+          <svg
+            width={spec.bolt}
+            height={spec.bolt}
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M13.2 2L4.5 13.5H11.5L10.3 22L19.5 10.2H12.5L13.2 2Z"
+              fill="#FFFFFF"
+            />
+          </svg>
+        </span>
+      </span>
+
+      {showWordmark && (
+        <span
+          className={`font-display font-bold uppercase leading-none text-[var(--text)] ${spec.wordmark}`}
+        >
+          ULTIMATE
+        </span>
+      )}
+    </span>
   );
 }

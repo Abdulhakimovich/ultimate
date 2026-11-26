@@ -1,50 +1,39 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useCallback, type ReactNode } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
 import { useToastStore, type ToastVariant, type ToastItem } from '@/stores/toastStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
 
-/* ------------------------------------------------------------------ */
-/* Variant styling & icons                                            */
-/* ------------------------------------------------------------------ */
-
 const variantStyles: Record<
   ToastVariant,
-  { bg: string; border: string; icon: React.ReactNode }
+  { accentColor: string; icon: ReactNode }
 > = {
   success: {
-    bg: 'bg-bg-card',
-    border: 'border-accent-check',
-    icon: <CheckCircle size={18} className="text-accent-check shrink-0" />,
+    accentColor: 'var(--electric)',
+    icon: <CheckCircle size={18} className="shrink-0 text-[var(--electric-text)]" />,
   },
   error: {
-    bg: 'bg-bg-card',
-    border: 'border-accent-danger',
-    icon: <AlertCircle size={18} className="text-accent-danger shrink-0" />,
+    accentColor: 'var(--danger)',
+    icon: <AlertCircle size={18} className="shrink-0 text-[var(--danger)]" />,
   },
   info: {
-    bg: 'bg-bg-card',
-    border: 'border-accent-blue',
-    icon: <Info size={18} className="text-accent-blue shrink-0" />,
+    accentColor: 'var(--electric)',
+    icon: <Info size={18} className="shrink-0 text-[var(--electric-text)]" />,
   },
 };
 
-/* ------------------------------------------------------------------ */
-/* Single Toast                                                       */
-/* ------------------------------------------------------------------ */
-
 function ToastCard({ toast, tr }: { toast: ToastItem; tr: ReturnType<typeof t> }) {
   const dismissToast = useToastStore((s) => s.dismissToast);
+  const reducedMotion = useReducedMotion();
   const style = variantStyles[toast.variant];
 
-  // Auto-dismiss
   useEffect(() => {
     const timer = setTimeout(() => {
       dismissToast(toast.id);
-    }, toast.duration ?? 3000);
+    }, toast.duration ?? 3200);
 
     return () => clearTimeout(timer);
   }, [toast.id, toast.duration, dismissToast]);
@@ -57,23 +46,28 @@ function ToastCard({ toast, tr }: { toast: ToastItem; tr: ReturnType<typeof t> }
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 20, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 60, scale: 0.95 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
-      className={`pointer-events-auto flex items-center gap-3 rounded-lg border px-4 py-3 shadow-lg ${style.bg} ${style.border}`}
+      initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 40 }}
+      transition={{ duration: reducedMotion ? 0 : 0.16, ease: 'easeOut' }}
+      className="pointer-events-auto relative flex items-center gap-3 rounded-none border border-[var(--line-strong)] bg-[var(--panel)] px-4 py-3"
+      style={{
+        borderLeftWidth: '3px',
+        borderLeftColor: style.accentColor,
+        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.35), 0 0 18px var(--glow-soft)',
+      }}
       role="alert"
       aria-live="polite"
     >
       {style.icon}
 
-      <p className="flex-1 text-sm text-text-primary">{toast.message}</p>
+      <p className="flex-1 text-sm text-[var(--text)] leading-snug">{toast.message}</p>
 
       {toast.onUndo && (
         <button
           type="button"
           onClick={handleUndo}
-          className="shrink-0 rounded px-2 py-1 text-xs font-semibold text-accent-blue hover:bg-bg-card-alt transition-colors"
+          className="shrink-0 min-h-[36px] px-2.5 py-1 font-display text-xs font-bold uppercase tracking-[0.08em] text-[var(--electric-text)] hover:bg-[var(--glow-soft)] transition-colors cursor-pointer"
           aria-label={tr.ui.undoAction}
         >
           {tr.ui.undo}
@@ -83,19 +77,18 @@ function ToastCard({ toast, tr }: { toast: ToastItem; tr: ReturnType<typeof t> }
       <button
         type="button"
         onClick={() => dismissToast(toast.id)}
-        className="shrink-0 rounded p-1 text-text-muted hover:text-text-primary hover:bg-bg-card-alt transition-colors"
+        className="shrink-0 inline-flex min-w-[36px] min-h-[36px] items-center justify-center rounded-none text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--raised)] transition-colors cursor-pointer"
         aria-label={tr.ui.dismissNotification}
       >
-        <X size={14} />
+        <X size={15} />
       </button>
     </motion.div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Toast Container (render once in layout)                            */
-/* ------------------------------------------------------------------ */
-
+/**
+ * Sharp toast notification container positioned cleanly above mobile bottom navigation.
+ */
 export default function ToastContainer() {
   const toasts = useToastStore((s) => s.toasts);
   const language = useLanguageStore((s) => s.language);
@@ -103,7 +96,7 @@ export default function ToastContainer() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col-reverse gap-2 w-full max-w-sm"
+      className="pointer-events-none fixed bottom-24 md:bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col-reverse gap-2 sm:w-full sm:max-w-sm"
       aria-label={tr.ui.notifications}
     >
       <AnimatePresence mode="popLayout">

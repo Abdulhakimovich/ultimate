@@ -1,202 +1,220 @@
 @import "tailwindcss";
 
 @theme {
-  /* Tailwind CSS v4 Theme definitions */
+  /* Fonts: Space Grotesk (display + all numerals), Inter (UI/body). No monospace anywhere. */
   --font-sans:    var(--font-sans), 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: var(--font-display), 'Space Grotesk', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
-  --font-mono:    var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
+  --font-display: var(--font-display), 'Space Grotesk', var(--font-sans), 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  --color-ground:         var(--ground);
-  --color-nav:            var(--nav);
+  /* Core Electric Blue Design System Tokens */
+  --color-bg:             var(--bg);
   --color-panel:          var(--panel);
   --color-raised:         var(--raised);
   --color-line:           var(--line);
   --color-line-strong:    var(--line-strong);
-  --color-blue-text:      var(--blue-text);
-  --color-blue-glow:      var(--blue-glow);
-  --color-blue-soft:      var(--blue-soft);
+  --color-text:           var(--text);
+  --color-text-2:         var(--text-2);
+  --color-muted:          var(--muted);
+  --color-electric:       var(--electric);
+  --color-electric-fill:  var(--electric-fill);
+  --color-electric-text:  var(--electric-text);
+  --color-electric-deep:  var(--electric-deep);
+  --color-halo:           var(--halo);
+  --color-core:           var(--core);
   --color-weekend:        var(--weekend);
+  --color-danger:         var(--danger);
   --color-off:            var(--off);
 
-  --color-bg-primary:     var(--bg-primary);
-  --color-bg-secondary:   var(--bg-secondary);
-  --color-bg-card:        var(--bg-card);
-  --color-bg-card-alt:    var(--bg-card-alt);
-  --color-bg-elevated:    var(--bg-elevated);
-  --color-bg-header:      var(--bg-header);
-  --color-bg-header-dark: var(--bg-header);
-  --color-bg-selected:    var(--electric);
-
-  --color-text-primary:   var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-muted:     var(--text-muted);
-  --color-text-bright:    var(--text-bright);
+  /* Compatibility Aliases (prevent undefined utility classes across legacy/transitioning files) */
+  --color-ground:         var(--bg);
+  --color-nav:            var(--nav);
+  --color-blue-text:      var(--electric-text);
+  --color-blue-glow:      var(--glow);
+  --color-blue-soft:      var(--glow-soft);
+  --color-bg-primary:     var(--bg);
+  --color-bg-secondary:   var(--panel);
+  --color-bg-card:        var(--panel);
+  --color-bg-card-alt:    var(--raised);
+  --color-bg-elevated:    var(--raised);
+  --color-bg-header:      var(--nav);
+  --color-bg-header-dark: var(--nav);
+  --color-bg-selected:    var(--electric-fill);
+  --color-text-primary:   var(--text);
+  --color-text-secondary: var(--text-2);
+  --color-text-muted:     var(--muted);
+  --color-text-bright:    var(--text);
   --color-text-on-dark:   #FFFFFF;
-
-  --color-electric:       var(--electric);
-  --color-electric-dim:   var(--electric-dim);
-  --color-electric-bright:var(--electric-bright);
-  --color-blue-mid:       var(--blue-mid);
-  --color-blue-deep:      var(--blue-deep);
-  --color-blue-neon:      var(--blue-neon);
-
-  --color-accent-blue:    var(--electric);
-  --color-accent-green:   var(--accent-green);
-  --color-accent-green-dim: var(--accent-green-dim);
-  --color-accent-purple:  var(--accent-purple);
-  --color-accent-orange:  var(--accent-orange);
-  --color-accent-red:     var(--accent-red);
-  --color-accent-danger:  var(--accent-red);
-  --color-accent-gold:    var(--accent-gold);
-
-  --color-border:         var(--border);
-  --color-border-bright:  var(--border-bright);
-  --color-border-subtle:  var(--border-subtle);
+  --color-electric-dim:   var(--electric-deep);
+  --color-electric-bright:var(--electric-text);
+  --color-blue-mid:       var(--electric);
+  --color-blue-deep:      var(--electric-deep);
+  --color-blue-neon:      var(--core);
+  --color-accent-blue:    var(--electric-text);
+  --color-accent-check:   var(--electric-fill);
+  --color-accent-green:   var(--electric-text);
+  --color-accent-green-dim: var(--electric-deep);
+  --color-accent-purple:  var(--electric-text);
+  --color-accent-orange:  var(--weekend);
+  --color-accent-red:     var(--danger);
+  --color-accent-danger:  var(--danger);
+  --color-accent-gold:    var(--weekend);
+  --color-border:         var(--line);
+  --color-border-bright:  var(--line-strong);
+  --color-border-subtle:  var(--line);
 }
 
 /* ==========================================================================
-   DESIGN SYSTEM: ULTIMATE PRECISION CYBER-OBSIDIAN
+   DESIGN SYSTEM: ULTIMATE ELECTRIC BLUE (Black Obsidian & Cobalt Light)
    ========================================================================== */
 
-/* DARK MODE (Default: Deep Aerospace Obsidian & Vivid Electric Blue) */
 :root,
 [data-theme="dark"] {
-  --ground:              #04060C;
-  --nav:                 rgba(4, 6, 12, 0.82);
-  --panel:               #09101F;
-  --raised:              #0E1830;
-  --line:                #16213E;
+  --bg:                  #010208;
+  --panel:               #070C1B;
+  --raised:              #0B142B;
+  --line:                #14224A;
   --line-strong:         #2A4580;
   --text:                #EAF1FF;
-  --text2:               #A3B4D6;
+  --text-2:              #A3B4D6;
   --muted:               #7587AE;
-  --blue:                #0A5CFF;
-  --blue-text:           #4D9BFF;
-  --blue-glow:           rgba(10, 92, 255, 0.50);
-  --blue-soft:           rgba(10, 92, 255, 0.16);
-  --off:                 #101B36;
-  --grid:                rgba(77, 155, 255, 0.055);
-  --weekend:             #FFB454;
-  --ring-off:            #16224A;
+  --electric:            #0C79F0;
+  --electric-fill:       #0A5CFF;
+  --electric-text:       #4D9BFF;
+  --electric-deep:       #023BB8;
+  --halo:                #010D66;
+  --core:                #AAF4FC;
 
-  /* Aliases for semantic compatibility across dashboard */
-  --bg-primary:          var(--ground);
+  --nav:                 rgba(1, 2, 8, 0.88);
+  --glow:                rgba(12, 121, 240, 0.50);
+  --glow-soft:           rgba(12, 121, 240, 0.14);
+  --grid:                rgba(12, 121, 240, 0.055);
+  --off:                 #0B142B;
+  --ring-off:            #14224A;
+  --weekend:             #FFB454;
+  --danger:              #FF6B7A;
+  --danger-soft:         rgba(255, 107, 122, 0.12);
+  --focus-ring:          var(--core);
+
+  /* Heatmap intensity scale */
+  --heatmap-1:           rgba(10, 92, 255, 0.28);
+  --heatmap-2:           rgba(10, 92, 255, 0.50);
+  --heatmap-3:           rgba(12, 121, 240, 0.76);
+  --heatmap-4:           #0A5CFF;
+
+  /* Semantic compatibility variables */
+  --ground:              var(--bg);
+  --text2:               var(--text-2);
+  --blue:                var(--electric-fill);
+  --blue-text:           var(--electric-text);
+  --blue-glow:           var(--glow);
+  --blue-soft:           var(--glow-soft);
+  --bg-primary:          var(--bg);
   --bg-secondary:        var(--panel);
   --bg-card:             var(--panel);
   --bg-card-alt:         var(--raised);
   --bg-elevated:         var(--raised);
   --bg-header:           var(--nav);
   --bg-glass:            var(--nav);
-
-  --electric:            var(--blue);
-  --electric-dim:        #0047E0;
-  --electric-glow:       var(--blue-glow);
-  --electric-muted:      var(--blue-soft);
-  --electric-bright:     var(--blue-text);
-  --blue-mid:            var(--blue);
-  --blue-deep:           #00439A;
-  --blue-neon:           var(--blue-text);
-
-  --accent-green:        #2FD07A;
-  --accent-green-dim:    #059669;
-  --accent-purple:       #9A6BFF;
-  --accent-orange:       #FF7B2E;
-  --accent-red:          #EF4444;
-  --accent-gold:         #F7B500;
-  --accent-gold-text:    #F7B500;
-
-  /* Harmonious per-habit palette tokens (WCAG AA tested) */
-  --habit-1: #19C6E6; /* Cyan / Early rise */
-  --habit-2: #5AA2FF; /* Blue / Drink water */
-  --habit-3: #9A6BFF; /* Purple / Contrast shower */
-  --habit-4: #2FD07A; /* Green / English */
-  --habit-5: #FF7B2E; /* Orange / Fitness */
-  --habit-6: #F7B500; /* Gold / Reading */
-  --habit-7: #FF4D8D; /* Rose / Day planning */
-  --habit-8: #00E5FF; /* Aqua */
-
+  --electric-dim:        var(--electric-deep);
+  --electric-glow:       var(--glow-soft);
+  --electric-muted:      var(--glow-soft);
+  --electric-bright:     var(--electric-text);
+  --blue-mid:            var(--electric);
+  --blue-deep:           var(--electric-deep);
+  --blue-neon:           var(--core);
+  --blue-button:         var(--electric-fill);
+  --accent-green:        var(--electric-text);
+  --accent-green-dim:    var(--electric-deep);
+  --accent-purple:       var(--electric-text);
+  --accent-orange:       var(--weekend);
+  --accent-red:          var(--danger);
+  --accent-gold:         var(--weekend);
+  --accent-gold-text:    var(--weekend);
   --text-primary:        var(--text);
-  --text-secondary:      var(--text2);
+  --text-secondary:      var(--text-2);
   --text-muted:          var(--muted);
-  --text-bright:         #FFFFFF;
-
+  --text-bright:         var(--text);
   --border:              var(--line);
   --border-bright:       var(--line-strong);
-  --border-subtle:       rgba(22, 33, 62, 0.6);
+  --border-subtle:       var(--line);
 
   --color-scheme: dark;
 }
 
-/* LIGHT MODE (First-class Crisp Tech Slate & Deep Electric Blue) */
 [data-theme="light"] {
-  --ground:              #EDF2FA;
-  --nav:                 rgba(255, 255, 255, 0.84);
+  --bg:                  #EDF2FA;
   --panel:               #FFFFFF;
   --raised:              #F3F6FD;
   --line:                #D6DFF1;
   --line-strong:         #9DB5E6;
   --text:                #07112A;
-  --text2:               #3D4F78;
+  --text-2:              #3D4F78;
   --muted:               #586A93;
-  --blue:                #0A5CFF;
-  --blue-text:           #0A52E0;
-  --blue-glow:           rgba(10, 92, 255, 0.28);
-  --blue-soft:           rgba(10, 92, 255, 0.08);
-  --off:                 #E4EAF7;
-  --grid:                rgba(10, 92, 255, 0.06);
-  --weekend:             #B45309;
-  --ring-off:            #D9E3F6;
+  --electric:            #0C79F0;
+  --electric-fill:       #0A5CFF;
+  --electric-text:       #0A52E0;
+  --electric-deep:       #023BB8;
+  --halo:                rgba(10, 92, 255, 0.10);
+  --core:                #AAF4FC;
 
-  /* Aliases for semantic compatibility across dashboard */
-  --bg-primary:          var(--ground);
-  --bg-secondary:        var(--raised);
+  --nav:                 rgba(255, 255, 255, 0.88);
+  --glow:                rgba(12, 121, 240, 0.28);
+  --glow-soft:           rgba(12, 121, 240, 0.08);
+  --grid:                rgba(12, 121, 240, 0.055);
+  --off:                 #E4EAF7;
+  --ring-off:            #D6DFF1;
+  --weekend:             #B45309;
+  --danger:              #C81E2E;
+  --danger-soft:         rgba(200, 30, 46, 0.08);
+  --focus-ring:          var(--electric-text);
+
+  /* Heatmap intensity scale (high visual separation in light mode) */
+  --heatmap-1:           #D5E4FF;
+  --heatmap-2:           #8DB7FF;
+  --heatmap-3:           #3F84FF;
+  --heatmap-4:           #0A5CFF;
+
+  /* Semantic compatibility variables */
+  --ground:              var(--bg);
+  --text2:               var(--text-2);
+  --blue:                var(--electric-fill);
+  --blue-text:           var(--electric-text);
+  --blue-glow:           var(--glow);
+  --blue-soft:           var(--glow-soft);
+  --bg-primary:          var(--bg);
+  --bg-secondary:        var(--panel);
   --bg-card:             var(--panel);
   --bg-card-alt:         var(--raised);
   --bg-elevated:         var(--raised);
   --bg-header:           var(--nav);
   --bg-glass:            var(--nav);
-
-  --electric:            var(--blue);
-  --electric-dim:        #0047E0;
-  --electric-glow:       var(--blue-glow);
-  --electric-muted:      var(--blue-soft);
-  --electric-bright:     var(--blue-text);
-  --blue-mid:            var(--blue);
-  --blue-deep:           #00439A;
-  --blue-neon:           var(--blue);
-
-  --accent-green:        #059669;
-  --accent-green-dim:    #047857;
-  --accent-purple:       #7C3AED;
-  --accent-orange:       #EA580C;
-  --accent-red:          #DC2626;
-  --accent-gold:         #D97706;
-  --accent-gold-text:    #B45309;
-
-  /* Harmonious per-habit palette tokens in light mode */
-  --habit-1: #0A5CFF;
-  --habit-2: #0284C7;
-  --habit-3: #7C3AED;
-  --habit-4: #059669;
-  --habit-5: #EA580C;
-  --habit-6: #D97706;
-  --habit-7: #DB2777;
-  --habit-8: #0891B2;
-
+  --electric-dim:        var(--electric-deep);
+  --electric-glow:       var(--glow-soft);
+  --electric-muted:      var(--glow-soft);
+  --electric-bright:     var(--electric-text);
+  --blue-mid:            var(--electric);
+  --blue-deep:           var(--electric-deep);
+  --blue-neon:           var(--electric);
+  --blue-button:         var(--electric-fill);
+  --accent-green:        var(--electric-text);
+  --accent-green-dim:    var(--electric-deep);
+  --accent-purple:       var(--electric-text);
+  --accent-orange:       var(--weekend);
+  --accent-red:          var(--danger);
+  --accent-gold:         var(--weekend);
+  --accent-gold-text:    var(--weekend);
   --text-primary:        var(--text);
-  --text-secondary:      var(--text2);
+  --text-secondary:      var(--text-2);
   --text-muted:          var(--muted);
-  --text-bright:         #020617;
-
+  --text-bright:         var(--text);
   --border:              var(--line);
   --border-bright:       var(--line-strong);
-  --border-subtle:       rgba(214, 223, 241, 0.6);
+  --border-subtle:       var(--line);
 
   --color-scheme: light;
 }
 
 /* ==========================================================================
-   BASE & RESET
+   BASE TYPOGRAPHY & BACKDROP GRID + HALO
    ========================================================================== */
 html {
   font-size: 100%;
@@ -206,9 +224,11 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--ground);
+  font-size: 16px;
+  line-height: 1.5;
+  background-color: var(--bg);
   background-image:
-    radial-gradient(1200px 480px at 50% -180px, var(--blue-glow), transparent 70%),
+    radial-gradient(1100px 480px at 50% -140px, var(--halo), transparent 72%),
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 100% 100%, 48px 48px, 48px 48px;
@@ -224,20 +244,47 @@ body {
 @media (max-width: 640px) {
   body {
     background-image:
-      radial-gradient(520px 260px at 50% -80px, var(--blue-glow), transparent 70%),
+      radial-gradient(520px 260px at 50% -80px, var(--halo), transparent 72%),
       linear-gradient(var(--grid) 1px, transparent 1px),
       linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 100% 100%, 40px 40px, 40px 40px;
+    background-size: 100% 100%, 48px 48px, 48px 48px;
   }
 }
 
-/* Prototype Polygon & Chamfer Utilities */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+}
+
+/* Remove monospace everywhere per design spec */
+code, pre, kbd, samp {
+  font-family: var(--font-sans);
+}
+
+/* Tabular numerals */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ==========================================================================
+   SHAPE: SHARP 0-RADIUS + CHAMFERED CUTS + CORNER TICKS
+   ========================================================================== */
+.clip-chamfer-hero,
 .clip-chamfer-outer {
   clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
 }
 
+.clip-chamfer-hero-inner,
 .clip-chamfer-inner {
   clip-path: polygon(0 0, calc(100% - 17px) 0, 100% 17px, 100% 100%, 17px 100%, 0 calc(100% - 17px));
+}
+
+.clip-chamfer-md {
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+}
+
+.clip-chamfer-md-inner {
+  clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 15px 100%, 0 calc(100% - 15px));
 }
 
 .clip-chamfer-btn {
@@ -248,97 +295,51 @@ body {
   clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
 }
 
-.glow-blue {
-  filter: drop-shadow(0 0 10px var(--blue-glow));
+.clip-chamfer-logo-sm {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
 
-.glow-blue-lg {
-  box-shadow: 0 0 16px var(--blue-glow);
+/* HUD Card with 14px x 2px electric corner tick top-left */
+.hud-panel {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0;
 }
 
-.glow-blue-md {
-  box-shadow: 0 0 14px var(--blue-glow);
+.hud-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 14px;
+  height: 2px;
+  background: var(--electric);
+  box-shadow: 0 0 8px var(--glow);
+  pointer-events: none;
+  z-index: 2;
 }
 
-/* Tabular numerals for stats, counts, timer, and dates */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum' 1;
-}
-
-/* Minimum 44px touch target utility */
-.touch-target {
-  min-width: 44px;
-  min-height: 44px;
-}
-
-/* Hairline borders */
-.border-hairline {
-  border-width: 1px;
-  border-color: var(--border);
-}
-
-/* ==========================================================================
-   SCROLLBAR & FOCUS
-   ========================================================================== */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: var(--border-bright);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover { background: var(--electric); }
-
-*:focus-visible {
-  outline: 2px solid var(--electric);
-  outline-offset: 2px;
-}
-
-::selection {
-  background: var(--electric-glow);
-  color: var(--electric);
-}
-
-/* ==========================================================================
-   ANIMATIONS & MICRO-INTERACTIONS
-   ========================================================================== */
-@keyframes checkmark-pop {
-  0% { transform: scale(0.7); opacity: 0; }
-  50% { transform: scale(1.2); }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-@keyframes streak-flame {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  25% { transform: scale(1.08) rotate(-3deg); }
-  75% { transform: scale(1.08) rotate(3deg); }
-}
-
-.animate-check-pop {
-  animation: checkmark-pop 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-}
-
-.animate-flame {
-  animation: streak-flame 2.5s ease-in-out infinite;
-}
-
-/* Respect user preference for reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Card elevation tokens */
+/* Surface card compatibility (0 radius + corner tick) */
 .surface-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.surface-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 14px;
+  height: 2px;
+  background: var(--electric);
+  box-shadow: 0 0 8px var(--glow);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .surface-card-interactive {
@@ -346,14 +347,14 @@ body {
 }
 
 .surface-card-interactive:hover {
-  border-color: var(--border-bright);
+  border-color: var(--line-strong);
 }
 
-/* Cyber Brackets for cards */
 .cyber-card {
   position: relative;
   background: var(--panel);
   border: 1px solid var(--line);
+  border-radius: 0;
 }
 
 .cyber-card::before {
@@ -362,63 +363,145 @@ body {
   top: -1px;
   left: -1px;
   width: 14px;
-  height: 14px;
-  border-top: 2px solid var(--blue);
-  border-left: 2px solid var(--blue);
+  height: 2px;
+  background: var(--electric);
+  box-shadow: 0 0 8px var(--glow);
   pointer-events: none;
+  z-index: 2;
 }
 
-.cyber-card::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  right: -1px;
-  width: 14px;
-  height: 14px;
-  border-bottom: 2px solid var(--blue);
-  border-right: 2px solid var(--blue);
-  pointer-events: none;
+.glow-electric {
+  filter: drop-shadow(0 0 14px var(--glow));
 }
 
-.cyber-card-sm::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: -1px;
-  width: 10px;
-  height: 10px;
-  border-top: 2px solid var(--blue);
-  border-left: 2px solid var(--blue);
-  pointer-events: none;
+.glow-blue {
+  filter: drop-shadow(0 0 14px var(--glow));
 }
 
-.cyber-card-sm::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  right: -1px;
-  width: 10px;
-  height: 10px;
-  border-bottom: 2px solid var(--blue);
-  border-right: 2px solid var(--blue);
-  pointer-events: none;
+.glow-blue-lg,
+.glow-blue-md {
+  box-shadow: 0 0 14px var(--glow);
 }
 
-/* Skeleton shimmer */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.border-hairline {
+  border-width: 1px;
+  border-color: var(--line);
+}
+
+/* ==========================================================================
+   SCROLLBAR, FOCUS & SELECTION
+   ========================================================================== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--electric); }
+
+*:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--electric-fill);
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   MOTION KEYFRAMES (RESPECTING PREFERS-REDUCED-MOTION)
+   ========================================================================== */
+@keyframes cell-pop-glow {
+  0% {
+    transform: scale(0.82);
+    box-shadow: 0 0 0 var(--glow);
+  }
+  55% {
+    transform: scale(1.14);
+    box-shadow: 0 0 18px var(--glow);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 12px var(--glow);
+  }
+}
+
+@keyframes checkmark-pop {
+  0% { transform: scale(0.72); opacity: 0; }
+  60% { transform: scale(1.16); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes arc-flash {
+  0% {
+    stroke-dashoffset: 1200;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1200;
+    opacity: 0;
+  }
+}
+
+@keyframes streak-flame {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
 @keyframes shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
 }
 
+.animate-cell-pop {
+  animation: cell-pop-glow 120ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-check-pop {
+  animation: checkmark-pop 120ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-arc-flash {
+  stroke-dasharray: 1200;
+  animation: arc-flash 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-flame {
+  animation: streak-flame 2.8s ease-in-out infinite;
+}
+
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    var(--bg-card) 25%,
-    var(--bg-card-alt) 37%,
-    var(--bg-card) 63%
+    var(--panel) 20%,
+    var(--glow-soft) 45%,
+    var(--raised) 55%,
+    var(--panel) 80%
   );
   background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
+  animation: shimmer 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ==========================================================================
@@ -436,8 +519,9 @@ body {
 
   html, body {
     background: #ffffff !important;
-    color: #0f172a !important;
-    font-size: 11px !important;
+    background-image: none !important;
+    color: #07112A !important;
+    font-size: 12px !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -455,9 +539,10 @@ body {
     display: block !important;
   }
 
+  .hud-panel,
   .surface-card {
     background: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
+    border: 1px solid #9DB5E6 !important;
     box-shadow: none !important;
     break-inside: avoid;
     page-break-inside: avoid;
@@ -469,4 +554,3 @@ body {
     gap: 8px !important;
   }
 }
-

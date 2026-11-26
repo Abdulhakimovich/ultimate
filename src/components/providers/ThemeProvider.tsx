@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { useThemeStore, type Theme } from '@/store/themeStore';
 import { useLanguageStore, hydrateLanguage } from '@/store/languageStore';
 import { useProfileStore } from '@/store/profileStore';
@@ -33,7 +34,13 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
       .then((profile) => {
         if (!profile) return;
         useProfileStore.getState().setProfile(profile);
-        if (profile.theme && (profile.theme === 'dark' || profile.theme === 'light')) {
+        // Only override local preference with profile theme if user hasn't explicitly set 'system'
+        let storedPref: string | null = null;
+        try {
+          storedPref = localStorage.getItem('ult_theme');
+        } catch {}
+
+        if (storedPref !== 'system' && profile.theme && (profile.theme === 'dark' || profile.theme === 'light')) {
           hydrateTheme(profile.theme);
           try {
             localStorage.setItem('ult_theme', profile.theme);
@@ -57,5 +64,5 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
       });
   }, [hydrateTheme]);
 
-  return <>{children}</>;
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
