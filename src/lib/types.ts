@@ -106,13 +106,3 @@ export const DAY_NAMES_FULL = [
   'Понедельник', 'Вторник', 'Среда', 'Четверг', 
   'Пятница', 'Суббота', 'Воскресенье'
 ] as const;
-
-export const RING_COLORS = [
-  'var(--color-ring-mon)',
-  'var(--color-ring-tue)',
-  'var(--color-ring-wed)',
-  'var(--color-ring-thu)',
-  'var(--color-ring-fri)',
-  'var(--color-ring-sat)',
-  'var(--color-ring-sun)',
-] as const;
