@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
+import Script from 'next/script';
 import '@/styles/globals.css';
 import ThemeProvider from '@/components/providers/ThemeProvider';
 import PwaProvider from '@/components/providers/PwaProvider';
@@ -61,13 +62,13 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${spaceGrotesk.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} suppressHydrationWarning />
-      </head>
       <body
         className="min-h-screen antialiased font-sans"
         style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
       >
+        <Script id="ult-theme-init" strategy="beforeInteractive">
+          {themeScript}
+        </Script>
         <ThemeProvider>
           <PwaProvider>{children}</PwaProvider>
         </ThemeProvider>

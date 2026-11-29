@@ -267,15 +267,7 @@ export default function AnalyticsPage() {
         </div>
         <DailyBarChart />
 
-        <div className="border-t border-[var(--line)] pt-5 space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
-              {tr.analytics.executionTrend}
-            </h3>
-            <span className="font-display text-xs font-semibold uppercase tracking-[0.12em] text-[var(--electric-text)]">
-              {currentMonth.getFullYear()}
-            </span>
-          </div>
+        <div className="border-t border-[var(--line)] pt-5">
           <MonthlyAreaChart />
         </div>
       </HudPanel>

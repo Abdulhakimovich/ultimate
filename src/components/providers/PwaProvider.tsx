@@ -49,10 +49,17 @@ export default function PwaProvider({
 
     window.addEventListener('online', handleOnline);
 
-    if ('serviceWorker' in navigator && process.env.NODE_ENV !== 'test') {
-      navigator.serviceWorker.register('/sw.js').catch((err) => {
-        console.warn('[PWA] Service Worker registration failed:', err);
-      });
+    if ('serviceWorker' in navigator) {
+      if (process.env.NODE_ENV === 'production') {
+        navigator.serviceWorker.register('/sw.js').catch((err) => {
+          console.warn('[PWA] Service Worker registration failed:', err);
+        });
+      } else {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+      }
     }
 
     return () => {
