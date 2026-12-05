@@ -89,6 +89,9 @@
   --grid:                rgba(12, 121, 240, 0.055);
   --off:                 #0B142B;
   --ring-off:            #14224A;
+  --ring-complete:       var(--core);
+  --ring-tip:            var(--core);
+  --sticky-shadow:       rgba(0, 0, 0, 0.34);
   --weekend:             #FFB454;
   --danger:              #FF6B7A;
   --danger-soft:         rgba(255, 107, 122, 0.12);
@@ -162,6 +165,9 @@
   --grid:                rgba(12, 121, 240, 0.055);
   --off:                 #E4EAF7;
   --ring-off:            #D6DFF1;
+  --ring-complete:       var(--electric-text);
+  --ring-tip:            var(--electric);
+  --sticky-shadow:       rgba(7, 17, 42, 0.08);
   --weekend:             #B45309;
   --danger:              #C81E2E;
   --danger-soft:         rgba(200, 30, 46, 0.08);

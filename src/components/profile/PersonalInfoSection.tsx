@@ -21,15 +21,11 @@ export default function PersonalInfoSection() {
   const saveProfile = useProfileStore((s) => s.saveProfile);
   const addToast = useToastStore((s) => s.addToast);
 
-  const [name, setName] = useState(profile?.display_name || '');
-  const [prevProfileName, setPrevProfileName] = useState(profile?.display_name || '');
+  const [draftName, setDraftName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  if (profile?.display_name && profile.display_name !== prevProfileName) {
-    setPrevProfileName(profile.display_name);
-    setName(profile.display_name);
-  }
+  const name = draftName ?? (profile?.display_name || '');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +44,7 @@ export default function PersonalInfoSection() {
     setSaving(true);
     try {
       await saveProfile({ display_name: trimmed });
+      setDraftName(null);
       addToast({ message: tr.profile.nameSaved, variant: 'success' });
     } catch {
       // Error toast and rollback handled by profileStore
@@ -78,11 +75,11 @@ export default function PersonalInfoSection() {
           label={tr.profile.editName}
           value={name}
           onChange={(e) => {
-            setName(e.target.value);
+            setDraftName(e.target.value);
             if (error) setError(null);
           }}
           placeholder={tr.profile.namePlaceholder}
-          maxLength={60}
+          maxLength={50}
           error={error ?? undefined}
         />
 

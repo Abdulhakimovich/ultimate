@@ -30,10 +30,16 @@ interface TodayHeroProps {
 export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
   const habits = useHabitsStore((s) => s.habits);
   const completions = useHabitsStore((s) => s.completions);
+  const allCompletions = useHabitsStore((s) => s.allCompletions);
   const toggleCompletion = useHabitsStore((s) => s.toggleCompletion);
   const language = useLanguageStore((s) => s.language);
   const profile = useProfileStore((s) => s.profile);
   const tr = t(language);
+
+  const historyCompletions = useMemo(
+    () => (allCompletions.length > 0 ? allCompletions : completions),
+    [allCompletions, completions],
+  );
 
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [arcFlashKey, setArcFlashKey] = useState(0);
@@ -58,8 +64,8 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
   const totalHabits = habits.length;
 
   const remainingToday = useMemo(() => {
-    return habits.filter((h) => !isHabitCompletedOnDate(completions, h.id, todayStr));
-  }, [habits, completions, todayStr]);
+    return habits.filter((h) => !isHabitCompletedOnDate(historyCompletions, h.id, todayStr));
+  }, [habits, historyCompletions, todayStr]);
 
   const doneToday = totalHabits - remainingToday.length;
   const isAllDone = totalHabits > 0 && remainingToday.length === 0;
@@ -68,21 +74,21 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
   const missedYesterday = useMemo(() => {
     if (totalHabits === 0) return false;
     const completedYesterday = habits.filter((h) =>
-      isHabitCompletedOnDate(completions, h.id, yesterdayStr),
+      isHabitCompletedOnDate(historyCompletions, h.id, yesterdayStr),
     );
     return completedYesterday.length < totalHabits;
-  }, [habits, completions, yesterdayStr, totalHabits]);
+  }, [habits, historyCompletions, yesterdayStr, totalHabits]);
 
   const calculateStreak = useCallback(
     (habitId: string) => {
       let streak = 0;
       const check = new Date();
-      if (!isHabitCompletedOnDate(completions, habitId, todayStr)) {
+      if (!isHabitCompletedOnDate(historyCompletions, habitId, todayStr)) {
         check.setDate(check.getDate() - 1);
       }
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < 365; i++) {
         const dStr = toDateString(check);
-        if (isHabitCompletedOnDate(completions, habitId, dStr)) {
+        if (isHabitCompletedOnDate(historyCompletions, habitId, dStr)) {
           streak++;
           check.setDate(check.getDate() - 1);
         } else {
@@ -91,7 +97,7 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
       }
       return streak;
     },
-    [completions, todayStr],
+    [historyCompletions, todayStr],
   );
 
   const heroStreak = useMemo(() => {
@@ -358,6 +364,12 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
                 </button>
               );
             })}
+
+            {remainingToday.length > 6 && (
+              <Tag variant="muted" className="tabular-nums">
+                +{remainingToday.length - 6}
+              </Tag>
+            )}
 
             {isAllDone && (
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--electric-text)]">

@@ -14,6 +14,7 @@ export const useLanguageStore = create<LanguageState>((set) => ({
   setLanguage: (lang) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('ult_language', lang);
+      document.documentElement.lang = lang;
     }
     set({ language: lang });
     updateProfile({ language: lang }).catch(() => {
@@ -27,6 +28,7 @@ export function hydrateLanguage() {
   if (typeof window === 'undefined') return;
   const saved = localStorage.getItem('ult_language') as Language;
   if (saved && ['ru', 'en', 'uz'].includes(saved)) {
+    document.documentElement.lang = saved;
     useLanguageStore.setState({ language: saved });
   }
 }

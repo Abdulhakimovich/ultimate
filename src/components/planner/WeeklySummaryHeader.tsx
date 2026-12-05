@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
-import { Zap } from 'lucide-react';
+import { useMemo, useRef } from 'react';
+import { Zap, Calendar } from 'lucide-react';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
@@ -36,6 +36,7 @@ export default function WeeklySummaryHeader() {
 
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
+  const dateInputRef = useRef<HTMLInputElement>(null);
 
   const dailyChartData = useMemo(() => {
     return weekDays.map((day, i) => {
@@ -96,12 +97,21 @@ export default function WeeklySummaryHeader() {
             {tr.planner.title}
           </h1>
 
-          <label className="mt-3 inline-flex w-fit items-center gap-2 text-xs text-[var(--text-2)] cursor-pointer focus-within:outline-2 focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-2">
+          <label
+            onClick={() => {
+              try {
+                dateInputRef.current?.showPicker?.();
+              } catch {}
+            }}
+            className="mt-3 inline-flex w-fit items-center gap-2 text-xs text-[var(--text-2)] cursor-pointer focus-within:outline-2 focus-within:outline-[var(--focus-ring)] focus-within:outline-offset-2"
+          >
             <span>{tr.planner.weekStart}:</span>
-            <span className="inline-flex min-h-[30px] items-center border border-[var(--line-strong)] bg-[var(--glow-soft)] px-2.5 py-1 font-display text-xs font-bold tabular-nums text-[var(--electric-text)] hover:border-[var(--electric)] transition-colors">
-              {weekDays[0] && formatShortDotDate(weekDays[0])}
+            <span className="inline-flex min-h-[32px] items-center gap-1.5 border border-[var(--line-strong)] bg-[var(--glow-soft)] px-2.5 py-1 font-display text-xs font-bold tabular-nums text-[var(--electric-text)] hover:border-[var(--electric)] transition-colors">
+              <Calendar size={12} className="shrink-0" aria-hidden="true" />
+              <span>{weekDays[0] && formatShortDotDate(weekDays[0])}</span>
             </span>
             <input
+              ref={dateInputRef}
               type="date"
               aria-label={tr.planner.weekStart}
               className="sr-only"
@@ -119,7 +129,7 @@ export default function WeeklySummaryHeader() {
             <span className="inline-flex items-center gap-1.5 border border-[var(--electric)] bg-[var(--glow-soft)] px-2.5 py-1 font-display text-xs font-bold tabular-nums text-[var(--electric-text)]">
               <Zap size={12} className="shrink-0" aria-hidden="true" />
               <span>
-                {weeklyStats.percentage}% {tr.analytics.sprintVelocity}
+                {weeklyStats.percentage}% {tr.planner.overallProgress}
               </span>
             </span>
 

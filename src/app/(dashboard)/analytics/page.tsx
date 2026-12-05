@@ -255,21 +255,27 @@ export default function AnalyticsPage() {
       {/* Weekly Planner Analysis */}
       <WeeklyPlannerIndicator />
 
-      {/* Daily Completion & Year Execution Trend Charts */}
-      <HudPanel className="p-5 sm:p-6 space-y-6">
-        <div>
-          <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
-            {tr.analytics.dailyCompletion}
-          </h2>
-          <p className="text-xs text-[var(--text-2)] mt-0.5">
-            {tr.analytics.watchProgress} · {monthLabel}
-          </p>
+      {/* Daily Completion Bar Chart */}
+      <HudPanel className="p-5 sm:p-6 space-y-5">
+        <div className="flex items-center gap-3">
+          <IconSquare size="sm">
+            <BarChart3 size={15} />
+          </IconSquare>
+          <div>
+            <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
+              {tr.analytics.dailyCompletion}
+            </h2>
+            <p className="text-xs text-[var(--text-2)] mt-0.5">
+              {tr.analytics.watchProgress} · {monthLabel}
+            </p>
+          </div>
         </div>
         <DailyBarChart />
+      </HudPanel>
 
-        <div className="border-t border-[var(--line)] pt-5">
-          <MonthlyAreaChart />
-        </div>
+      {/* Execution Trend Area Chart (Monthly / Daily toggle) */}
+      <HudPanel className="p-5 sm:p-6">
+        <MonthlyAreaChart />
       </HudPanel>
 
       {/* Bottom Split: Strongest / Needs Attention + Real-Data Insights */}

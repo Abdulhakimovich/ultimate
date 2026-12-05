@@ -32,10 +32,11 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     set({ profile: previous ? { ...previous, ...partial } : null });
     try {
       await updateProfile(partial);
-    } catch {
+    } catch (err) {
       // rollback
       set({ profile: previous });
       useToastStore.getState().addToast({ message: 'Failed to save profile', variant: 'error' });
+      throw err;
     }
   },
 }));

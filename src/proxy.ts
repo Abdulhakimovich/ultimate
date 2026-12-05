@@ -13,6 +13,11 @@ export async function proxy(request: NextRequest) {
 
   const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/register');
   const isAuthCallback = pathname.startsWith('/auth/callback');
+  const rawNext = `${pathname}${search}`;
+  const safeNext =
+    rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/\\')
+      ? rawNext
+      : '/tracker';
 
   // Allow auth callback through unconditionally
   if (isAuthCallback) {
@@ -24,9 +29,8 @@ export async function proxy(request: NextRequest) {
     if (!isAuthRoute) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = '/login';
-      const nextPath = `${pathname}${search}`;
-      if (pathname !== '/' && nextPath) {
-        redirectUrl.searchParams.set('next', nextPath);
+      if (pathname !== '/' && safeNext !== '/tracker') {
+        redirectUrl.searchParams.set('next', safeNext);
       }
       return NextResponse.redirect(redirectUrl);
     }
@@ -71,9 +75,8 @@ export async function proxy(request: NextRequest) {
   if (!isAuthRoute) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = '/login';
-    const nextPath = `${pathname}${search}`;
-    if (pathname !== '/' && nextPath) {
-      redirectUrl.searchParams.set('next', nextPath);
+    if (pathname !== '/' && safeNext !== '/tracker') {
+      redirectUrl.searchParams.set('next', safeNext);
     }
     return NextResponse.redirect(redirectUrl);
   }

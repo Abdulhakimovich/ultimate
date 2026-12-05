@@ -219,6 +219,9 @@ export const translations = {
       benefit2: 'Недельный планер задач, фокусных заметок и продуктивных привычек',
       benefit3: 'Научно обоснованная методология «Atomic Habits» с системой наград',
       quote: '«Дисциплина — это мост между вашими целями и вашими достижениями.»',
+      authCallbackError: 'Не удалось завершить вход через внешний сервис. Попробуйте снова или войдите по email.',
+      passwordRequired: 'Введите пароль',
+      systemTag: 'ATOMIC HABITS',
     },
     ui: {
       save: 'Сохранить',
@@ -310,6 +313,7 @@ export const translations = {
       deleteAccountError: 'Не удалось удалить аккаунт',
       deleteAccountSuccess: 'Аккаунт удалён',
       profileLoadError: 'Не удалось загрузить профиль',
+      profileLoadErrorDesc: 'Проверьте подключение к сети и повторите попытку.',
       retryLoad: 'Повторить попытку',
     },
     instruction: {
@@ -526,9 +530,12 @@ export const translations = {
       heroTitle: 'Build Discipline Every Single Day',
       heroSubtitle: 'Personal dashboard of habits, productivity, and victories. Turn daily routine into unstoppable momentum.',
       benefit1: 'Smart habit tracker with streaks, grid analytics, and dynamic progress',
-      benefit2: 'Weekly planner for sprint tasks, focus notes, and daily habits',
+      benefit2: 'Weekly planner for daily tasks, focus notes, and habits',
       benefit3: 'Scientifically grounded "Atomic Habits" methodology with rewarding milestones',
       quote: '"Discipline is the bridge between goals and accomplishment."',
+      authCallbackError: 'Could not complete sign-in. Please try again or use email and password.',
+      passwordRequired: 'Password is required',
+      systemTag: 'ATOMIC HABITS',
     },
     ui: {
       save: 'Save',
@@ -620,6 +627,7 @@ export const translations = {
       deleteAccountError: 'Failed to delete account',
       deleteAccountSuccess: 'Account deleted',
       profileLoadError: 'Failed to load profile',
+      profileLoadErrorDesc: 'Check your connection and try again, or sign out and sign back in.',
       retryLoad: 'Retry',
     },
     instruction: {
@@ -836,9 +844,12 @@ export const translations = {
       heroTitle: 'Har kuni intizomni shakllantiring',
       heroSubtitle: 'Odatlar, mahsuldorlik va g‘alabalar shaxsiy paneli. Kundalik tartibni muvaffaqiyat tizimiga aylantiring.',
       benefit1: 'Seriyalar, jadval tahlili va dinamik progressga ega aqlli odatlar trekeri',
-      benefit2: 'Sprint vazifalari, diqqat qaydlari va mahsuldor odatlar uchun haftalik rejalashtiruvchi',
+      benefit2: 'Kunlik vazifalar, diqqat qaydlari va foydali odatlar uchun haftalik rejalashtiruvchi',
       benefit3: 'Mukofotlar tizimiga ega "Atom odatlari" ilmiy metodologiyasi',
       quote: '"Intizom — bu maqsadlar va erishilgan natijalar o‘rtasidagi ko‘prikdir."',
+      authCallbackError: 'Tashqi xizmat orqali kirish yakunlanmadi. Qayta urinib ko‘ring yoki email bilan kiring.',
+      passwordRequired: 'Parolni kiriting',
+      systemTag: 'ATOM ODATLARI',
     },
     ui: {
       save: 'Saqlash',
@@ -930,6 +941,7 @@ export const translations = {
       deleteAccountError: "Hisobni o'chirishda xatolik yuz berdi",
       deleteAccountSuccess: "Hisob o'chirildi",
       profileLoadError: 'Profilni yuklab bo‘lmadi',
+      profileLoadErrorDesc: 'Internet aloqasini tekshirib, qayta urinib ko‘ring.',
       retryLoad: 'Qayta urinish',
     },
     instruction: {

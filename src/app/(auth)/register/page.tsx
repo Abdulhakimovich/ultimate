@@ -36,13 +36,22 @@ interface RegisterFormData {
   confirmPassword: string;
 }
 
+function sanitizeNextTarget(raw: string | null): string {
+  if (!raw) return '/tracker';
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
+    return raw;
+  }
+  return '/tracker';
+}
+
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextTarget = searchParams.get('next') || '/tracker';
+  const nextTarget = sanitizeNextTarget(searchParams.get('next'));
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isCheckEmail, setIsCheckEmail] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState('');
@@ -56,14 +65,18 @@ function RegisterForm() {
     () =>
       z
         .object({
-          name: z.string().min(
-            2,
-            displayLang === 'ru'
-              ? 'Минимум 2 символа'
-              : displayLang === 'uz'
-                ? 'Kamida 2 ta belgi'
-                : 'At least 2 characters',
-          ),
+          name: z
+            .string()
+            .trim()
+            .min(
+              2,
+              displayLang === 'ru'
+                ? 'Минимум 2 символа'
+                : displayLang === 'uz'
+                  ? 'Kamida 2 ta belgi'
+                  : 'At least 2 characters',
+            )
+            .max(50, tr.profile.nameTooLong),
           email: z.string().email(
             displayLang === 'ru'
               ? 'Некорректный email адрес'
@@ -78,7 +91,7 @@ function RegisterForm() {
           message: tr.profile.passwordMismatch,
           path: ['confirmPassword'],
         }),
-    [displayLang, tr.profile.passwordMinLength, tr.profile.passwordMismatch],
+    [displayLang, tr.profile.nameTooLong, tr.profile.passwordMinLength, tr.profile.passwordMismatch],
   );
 
   const {
@@ -187,7 +200,7 @@ function RegisterForm() {
 
         <div className="pt-2">
           <Link
-            href="/login"
+            href={`/login${nextTarget !== '/tracker' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
             className="inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 border border-[var(--line-strong)] bg-[var(--raised)] font-display text-xs font-bold uppercase tracking-[0.08em] text-[var(--electric-text)] hover:border-[var(--electric)] transition-colors"
           >
             {displayLang === 'ru'
@@ -239,92 +252,6 @@ function RegisterForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
-        <fieldset
-          disabled={isLoading || !isSupabaseConfigured}
-          className="space-y-3.5 border-0 p-0 m-0 min-w-0"
-        >
-          <Field
-            {...register('name')}
-            type="text"
-            label={tr.auth.name}
-            placeholder={tr.profile.namePlaceholder}
-            autoComplete="name"
-            error={errors.name?.message}
-            leftSlot={<User size={16} />}
-          />
-
-          <Field
-            {...register('email')}
-            type="email"
-            label={tr.auth.email}
-            placeholder="you@example.com"
-            autoComplete="email"
-            error={errors.email?.message}
-            leftSlot={<Mail size={16} />}
-          />
-
-          <Field
-            {...register('password')}
-            type={showPassword ? 'text' : 'password'}
-            label={tr.auth.password}
-            placeholder={tr.auth.passwordPlaceholder}
-            hint={tr.profile.passwordMinLength}
-            autoComplete="new-password"
-            error={errors.password?.message}
-            leftSlot={<Lock size={16} />}
-            rightSlot={
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            }
-          />
-
-          <Field
-            {...register('confirmPassword')}
-            type={showPassword ? 'text' : 'password'}
-            label={tr.auth.confirmPassword}
-            placeholder={tr.auth.passwordPlaceholder}
-            autoComplete="new-password"
-            error={errors.confirmPassword?.message}
-            leftSlot={<Lock size={16} />}
-          />
-
-          <div className="pt-1">
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              fullWidth
-              loading={isLoading}
-              disabled={isLoading || !isSupabaseConfigured}
-              leftIcon={
-                isLoading ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <UserPlus size={16} />
-                )
-              }
-            >
-              {tr.auth.registerBtn}
-            </Button>
-          </div>
-        </fieldset>
-      </form>
-
-      <div className="flex items-center gap-3">
-        <div className="flex-1 h-px bg-[var(--line)]" />
-        <span className="font-display text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
-          {tr.auth.orContinueWith}
-        </span>
-        <div className="flex-1 h-px bg-[var(--line)]" />
-      </div>
-
       <Button
         type="button"
         variant="ghost"
@@ -355,6 +282,103 @@ function RegisterForm() {
       >
         {tr.auth.googleLogin}
       </Button>
+
+      <div className="flex items-center gap-3">
+        <div className="flex-1 h-px bg-[var(--line)]" />
+        <span className="font-display text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
+          {tr.auth.orContinueWith}
+        </span>
+        <div className="flex-1 h-px bg-[var(--line)]" />
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
+        <fieldset
+          disabled={isLoading || !isSupabaseConfigured}
+          className="space-y-3.5 border-0 p-0 m-0 min-w-0"
+        >
+          <Field
+            {...register('name')}
+            type="text"
+            label={tr.auth.name}
+            placeholder={tr.profile.namePlaceholder}
+            autoComplete="name"
+            maxLength={50}
+            error={errors.name?.message}
+            leftSlot={<User size={16} />}
+          />
+
+          <Field
+            {...register('email')}
+            type="email"
+            label={tr.auth.email}
+            placeholder="you@example.com"
+            autoComplete="email"
+            error={errors.email?.message}
+            leftSlot={<Mail size={16} />}
+          />
+
+          <Field
+            {...register('password')}
+            type={showPassword ? 'text' : 'password'}
+            label={tr.auth.password}
+            placeholder="••••••••"
+            hint={tr.profile.passwordMinLength}
+            autoComplete="new-password"
+            error={errors.password?.message}
+            leftSlot={<Lock size={16} />}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+          />
+
+          <Field
+            {...register('confirmPassword')}
+            type={showConfirmPassword ? 'text' : 'password'}
+            label={tr.auth.confirmPassword}
+            placeholder="••••••••"
+            autoComplete="new-password"
+            error={errors.confirmPassword?.message}
+            leftSlot={<Lock size={16} />}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+              >
+                {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+          />
+
+          <div className="pt-1">
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              fullWidth
+              loading={isLoading}
+              disabled={isLoading || !isSupabaseConfigured}
+              leftIcon={
+                isLoading ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <UserPlus size={16} />
+                )
+              }
+            >
+              {tr.auth.registerBtn}
+            </Button>
+          </div>
+        </fieldset>
+      </form>
 
       <div className="pt-4 border-t border-[var(--line)] text-center text-xs text-[var(--text-2)]">
         <span>{tr.auth.hasAccount} </span>

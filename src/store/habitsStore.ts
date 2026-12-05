@@ -169,10 +169,14 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   toggleCompletion: (habitId, dateStr) => {
     const previousCompletions = get().completions;
     const previousAllCompletions = get().allCompletions;
-    const existingIndex = previousCompletions.findIndex(
+    const currentMonth = get().currentMonth;
+    const currentMonthPrefix = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}`;
+    const checkSource =
+      previousAllCompletions.length > 0 ? previousAllCompletions : previousCompletions;
+    const isAlreadyDone = checkSource.some(
       (c) => c.habit_id === habitId && c.completed_date === dateStr
     );
-    const isNowCompleted = existingIndex < 0;
+    const isNowCompleted = !isAlreadyDone;
 
     let nextCompletions: HabitCompletion[];
     let nextAllCompletions: HabitCompletion[];
@@ -184,7 +188,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
         habit_id: habitId,
         completed_date: dateStr,
       };
-      nextCompletions = [...previousCompletions, newCompletion];
+      nextCompletions = dateStr.startsWith(currentMonthPrefix)
+        ? [...previousCompletions, newCompletion]
+        : previousCompletions;
       nextAllCompletions = [...previousAllCompletions, newCompletion];
 
       dataCompletions.insertCompletion(newCompletion).catch((err) => {

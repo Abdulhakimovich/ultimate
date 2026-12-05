@@ -129,7 +129,7 @@ export default function DailyBarChart() {
               borderRadius: 0,
               fontSize: 12,
               color: 'var(--text)',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+              boxShadow: '0 8px 24px var(--sticky-shadow)',
             }}
             formatter={(value) => [
               value !== null && value !== undefined ? `${value}%` : '—',

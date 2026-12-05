@@ -4,7 +4,11 @@ import { createClient } from '@/lib/supabase/server';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') || '/tracker';
+  const nextRaw = searchParams.get('next') || '/tracker';
+  const redirectTarget =
+    nextRaw.startsWith('/') && !nextRaw.startsWith('//') && !nextRaw.startsWith('/\\')
+      ? nextRaw
+      : '/tracker';
 
   if (code) {
     const supabase = await createClient();
@@ -12,7 +16,6 @@ export async function GET(request: Request) {
     if (!error) {
       const forwardedHost = request.headers.get('x-forwarded-host');
       const isLocalEnv = process.env.NODE_ENV === 'development';
-      const redirectTarget = next.startsWith('/') ? next : `/${next}`;
 
       if (isLocalEnv) {
         return NextResponse.redirect(`${origin}${redirectTarget}`);

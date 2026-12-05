@@ -14,21 +14,31 @@ import { t } from '@/lib/i18n';
 import { useMounted } from '@/hooks/useMounted';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
+import Checkbox from '@/components/ui/Checkbox';
 import Skeleton from '@/components/ui/Skeleton';
 
 interface LoginFormData {
   email: string;
   password: string;
-  rememberMe?: boolean;
+}
+
+function sanitizeNextTarget(raw: string | null): string {
+  if (!raw) return '/tracker';
+  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
+    return raw;
+  }
+  return '/tracker';
 }
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextTarget = searchParams.get('next') || '/tracker';
+  const nextTarget = sanitizeNextTarget(searchParams.get('next'));
+  const callbackErrorParam = searchParams.get('error');
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const mounted = useMounted();
 
@@ -46,10 +56,9 @@ function LoginForm() {
               ? "Email manzili noto'g'ri"
               : 'Invalid email address',
         ),
-        password: z.string().min(6, tr.profile.passwordMinLength),
-        rememberMe: z.boolean().optional(),
+        password: z.string().min(1, tr.auth.passwordRequired),
       }),
-    [displayLang, tr.profile.passwordMinLength],
+    [displayLang, tr.auth.passwordRequired],
   );
 
   const {
@@ -61,7 +70,6 @@ function LoginForm() {
     defaultValues: {
       email: '',
       password: '',
-      rememberMe: true,
     },
   });
 
@@ -116,6 +124,10 @@ function LoginForm() {
     return <Skeleton height={340} />;
   }
 
+  const displayedError =
+    authError ||
+    (callbackErrorParam === 'auth_callback_failed' ? tr.auth.authCallbackError : null);
+
   return (
     <div className="space-y-5">
       <div>
@@ -127,7 +139,7 @@ function LoginForm() {
         </p>
       </div>
 
-      {/* Supabase not configured notice: electric-blue info strip (never yellow) */}
+      {/* Supabase not configured notice */}
       {!isSupabaseConfigured && (
         <div
           className="p-3.5 border border-[var(--line-strong)] bg-[var(--glow-soft)] flex items-start gap-2.5 text-xs text-[var(--text)]"
@@ -145,93 +157,16 @@ function LoginForm() {
         </div>
       )}
 
-      {/* Auth error */}
-      {authError && (
+      {/* Auth / OAuth callback error */}
+      {displayedError && (
         <div
           className="p-3.5 border border-[var(--danger)] bg-[var(--danger-soft)] flex items-start gap-2.5 text-xs text-[var(--danger)]"
           role="alert"
         >
           <AlertCircle size={16} className="shrink-0 mt-0.5" />
-          <span className="leading-relaxed">{authError}</span>
+          <span className="leading-relaxed">{displayedError}</span>
         </div>
       )}
-
-      {/* Email + Password form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <fieldset
-          disabled={isLoading || !isSupabaseConfigured}
-          className="space-y-4 border-0 p-0 m-0 min-w-0"
-        >
-          <Field
-            {...register('email')}
-            type="email"
-            label={tr.auth.email}
-            placeholder="you@example.com"
-            autoComplete="email"
-            error={errors.email?.message}
-            leftSlot={<Mail size={16} />}
-          />
-
-          <Field
-            {...register('password')}
-            type={showPassword ? 'text' : 'password'}
-            label={tr.auth.password}
-            placeholder={tr.auth.passwordPlaceholder}
-            hint={tr.profile.passwordMinLength}
-            autoComplete="current-password"
-            error={errors.password?.message}
-            leftSlot={<Lock size={16} />}
-            rightSlot={
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            }
-          />
-
-          <div className="flex items-center justify-between pt-0.5">
-            <label className="inline-flex min-h-[36px] items-center gap-2.5 cursor-pointer select-none text-xs text-[var(--text-2)]">
-              <input
-                {...register('rememberMe')}
-                type="checkbox"
-                className="h-4 w-4 rounded-none accent-[var(--electric-fill)] cursor-pointer"
-              />
-              <span>{tr.auth.rememberMe}</span>
-            </label>
-          </div>
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            fullWidth
-            loading={isLoading}
-            disabled={isLoading || !isSupabaseConfigured}
-            leftIcon={
-              isLoading ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <LogIn size={16} />
-              )
-            }
-          >
-            {tr.auth.loginBtn}
-          </Button>
-        </fieldset>
-      </form>
-
-      {/* Divider */}
-      <div className="flex items-center gap-3">
-        <div className="flex-1 h-px bg-[var(--line)]" />
-        <span className="font-display text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
-          {tr.auth.orContinueWith}
-        </span>
-        <div className="flex-1 h-px bg-[var(--line)]" />
-      </div>
 
       {/* Google Ghost Button */}
       <Button
@@ -264,6 +199,88 @@ function LoginForm() {
       >
         {tr.auth.googleLogin}
       </Button>
+
+      {/* Divider */}
+      <div className="flex items-center gap-3">
+        <div className="flex-1 h-px bg-[var(--line)]" />
+        <span className="font-display text-xs uppercase tracking-[0.12em] text-[var(--muted)]">
+          {tr.auth.orContinueWith}
+        </span>
+        <div className="flex-1 h-px bg-[var(--line)]" />
+      </div>
+
+      {/* Email + Password form */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <fieldset
+          disabled={isLoading || !isSupabaseConfigured}
+          className="space-y-4 border-0 p-0 m-0 min-w-0"
+        >
+          <Field
+            {...register('email')}
+            type="email"
+            label={tr.auth.email}
+            placeholder="you@example.com"
+            autoComplete="email"
+            error={errors.email?.message}
+            leftSlot={<Mail size={16} />}
+          />
+
+          <Field
+            {...register('password')}
+            type={showPassword ? 'text' : 'password'}
+            label={tr.auth.password}
+            placeholder="••••••••"
+            autoComplete="current-password"
+            error={errors.password?.message}
+            leftSlot={<Lock size={16} />}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            }
+          />
+
+          <div className="flex items-center justify-between pt-0.5">
+            <div className="inline-flex min-h-[36px] items-center gap-3 select-none text-xs text-[var(--text-2)]">
+              <Checkbox
+                checked={rememberMe}
+                onChange={() => setRememberMe((prev) => !prev)}
+                size="sm"
+                ariaLabel={tr.auth.rememberMe}
+              />
+              <span
+                onClick={() => setRememberMe((prev) => !prev)}
+                className="cursor-pointer"
+              >
+                {tr.auth.rememberMe}
+              </span>
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            fullWidth
+            loading={isLoading}
+            disabled={isLoading || !isSupabaseConfigured}
+            leftIcon={
+              isLoading ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <LogIn size={16} />
+              )
+            }
+          >
+            {tr.auth.loginBtn}
+          </Button>
+        </fieldset>
+      </form>
 
       {/* Switch to Register */}
       <div className="pt-4 border-t border-[var(--line)] text-center text-xs text-[var(--text-2)]">

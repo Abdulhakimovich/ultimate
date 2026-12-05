@@ -29,7 +29,7 @@ interface ExecutionTrendPanelProps {
 
 const SVG_W = 1000;
 const SVG_H = 220;
-const PAD_Y = 14;
+const PAD_Y = 20;
 
 /**
  * Execution trend chart embedded inside the Habits panel:
@@ -320,7 +320,7 @@ export default function ExecutionTrendPanel({
                     onFocus={() => setHoveredIdx(pt.idx)}
                     onBlur={() => setHoveredIdx(null)}
                     aria-label={`${pt.tagPrefix}: ${pt.pct}%`}
-                    className="absolute rounded-none cursor-pointer transition-transform"
+                    className="absolute rounded-none cursor-pointer transition-transform before:content-[''] before:absolute before:-inset-3"
                     style={{
                       left: `${(pt.x / SVG_W) * 100}%`,
                       top: `${pt.y}px`,
@@ -340,10 +340,14 @@ export default function ExecutionTrendPanel({
               {/* Highlight Tag */}
               {plottedPts.activePt && (
                 <div
-                  className="pointer-events-none absolute -translate-x-1/2 px-2.5 py-1 bg-[var(--electric-fill)] text-[#FFFFFF] font-display text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap"
+                  className="pointer-events-none absolute -translate-x-1/2 px-2.5 py-1 bg-[var(--electric-fill)] text-[#FFFFFF] font-display text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap z-20"
                   style={{
                     left: `${Math.max(8, Math.min(92, (plottedPts.activePt.x / SVG_W) * 100))}%`,
-                    top: `${Math.max(4, plottedPts.activePt.y - 40)}px`,
+                    top: `${
+                      plottedPts.activePt.y < 54
+                        ? plottedPts.activePt.y + 16
+                        : plottedPts.activePt.y - 38
+                    }px`,
                     boxShadow: '0 0 14px var(--glow)',
                   }}
                 >

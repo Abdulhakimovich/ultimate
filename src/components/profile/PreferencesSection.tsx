@@ -1,9 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { Sliders, Sun, Moon, Monitor } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
-import { useThemeStore } from '@/store/themeStore';
+import { useThemeStore, type ThemeChoice } from '@/store/themeStore';
 import { useFeedbackStore } from '@/store/feedbackStore';
 import { useMounted } from '@/hooks/useMounted';
 import { playCheckSound } from '@/lib/feedback';
@@ -11,8 +10,6 @@ import { t, LANGUAGE_OPTIONS, type Language } from '@/lib/i18n';
 import HudPanel from '@/components/ui/HudPanel';
 import Segmented from '@/components/ui/Segmented';
 import Toggle from '@/components/ui/Toggle';
-
-type ThemeChoice = 'light' | 'dark' | 'system';
 
 /**
  * Preferences HUD panel:
@@ -24,8 +21,8 @@ export default function PreferencesSection() {
   const language = useLanguageStore((s) => s.language);
   const setLanguage = useLanguageStore((s) => s.setLanguage);
 
-  const theme = useThemeStore((s) => s.theme);
-  const setTheme = useThemeStore((s) => s.setTheme);
+  const choice = useThemeStore((s) => s.choice);
+  const setThemeChoice = useThemeStore((s) => s.setThemeChoice);
 
   const soundEnabled = useFeedbackStore((s) => s.soundEnabled);
   const toggleSound = useFeedbackStore((s) => s.toggleSound);
@@ -34,34 +31,7 @@ export default function PreferencesSection() {
   const toggleHaptics = useFeedbackStore((s) => s.toggleHaptics);
 
   const tr = t(language);
-
-  const [themePref, setThemePref] = useState<ThemeChoice>(() => {
-    if (typeof window === 'undefined') return 'dark';
-    const stored = localStorage.getItem('ult_theme');
-    if (stored === 'system') return 'system';
-    return stored === 'light' ? 'light' : 'dark';
-  });
-
-  const activeThemeChoice: ThemeChoice = mounted
-    ? themePref === 'system'
-      ? 'system'
-      : theme
-    : 'dark';
-
-  const handleThemeChange = (choice: ThemeChoice) => {
-    setThemePref(choice);
-    if (choice === 'system') {
-      const resolved = window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-      setTheme(resolved);
-      try {
-        localStorage.setItem('ult_theme', 'system');
-      } catch {}
-    } else {
-      setTheme(choice);
-    }
-  };
+  const activeThemeChoice: ThemeChoice = mounted ? choice : 'dark';
 
   const handleSoundToggle = () => {
     toggleSound();
@@ -98,7 +68,7 @@ export default function PreferencesSection() {
           <Segmented<ThemeChoice>
             size="sm"
             value={activeThemeChoice}
-            onChange={handleThemeChange}
+            onChange={setThemeChoice}
             ariaLabel={tr.ui.theme}
             className="w-full sm:w-auto"
             options={[

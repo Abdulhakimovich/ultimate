@@ -34,11 +34,14 @@ export default function Logo({
   priority = false,
 }: LogoProps) {
   const dimensions = SIZE_MAP[size] ?? SIZE_MAP.sm;
+  const baseDisplay = /\b(hidden|block|flex|inline-block|grid)\b/.test(className)
+    ? ''
+    : 'inline-flex';
 
   if (variant === 'badge') {
     return (
       <span
-        className={`relative inline-flex shrink-0 items-center px-3 py-1 bg-[var(--panel)] border border-[var(--line-strong)] ${className}`}
+        className={`relative ${baseDisplay} shrink-0 items-center px-3 py-1 bg-[var(--panel)] border border-[var(--line-strong)] ${className}`}
         style={showGlow ? { filter: 'drop-shadow(0 0 12px var(--glow-soft))' } : undefined}
       >
         <Image
@@ -64,7 +67,7 @@ export default function Logo({
 
     return (
       <span
-        className={`inline-flex shrink-0 items-center select-none transition-transform duration-150 group-hover:scale-[1.02] ${className}`}
+        className={`${baseDisplay} shrink-0 items-center select-none transition-transform duration-150 group-hover:scale-[1.02] ${className}`}
         style={{
           height: dimensions.height,
           ...(showGlow ? { filter: 'drop-shadow(0 0 12px var(--glow-soft))' } : {}),
@@ -85,7 +88,7 @@ export default function Logo({
   // variant === 'auto': render both and switch via [data-theme] CSS rules to avoid SSR theme flash
   return (
     <span
-      className={`inline-flex shrink-0 items-center select-none transition-transform duration-150 group-hover:scale-[1.02] ${className}`}
+      className={`${baseDisplay} shrink-0 items-center select-none transition-transform duration-150 group-hover:scale-[1.02] ${className}`}
       style={{
         height: dimensions.height,
         ...(showGlow ? { filter: 'drop-shadow(0 0 12px var(--glow-soft))' } : {}),

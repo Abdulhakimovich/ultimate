@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw, LogOut } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useProfileStore } from '@/store/profileStore';
 import { useLanguageStore } from '@/store/languageStore';
+import { useSignOut } from '@/hooks/useSignOut';
 import { t } from '@/lib/i18n';
 import Skeleton from '@/components/ui/Skeleton';
 import HudPanel from '@/components/ui/HudPanel';
@@ -34,6 +35,7 @@ export default function ProfilePage() {
   const profile = useProfileStore((s) => s.profile);
   const profileLoading = useProfileStore((s) => s.loading);
   const loadProfile = useProfileStore((s) => s.loadProfile);
+  const signOut = useSignOut();
 
   const [authUser, setAuthUser] = useState<SupabaseUser | null>(null);
   const [localHabits, setLocalHabits] = useState<Habit[]>([]);
@@ -123,17 +125,27 @@ export default function ProfilePage() {
               {tr.profile.profileLoadError}
             </h2>
             <p className="text-xs text-[var(--text-2)]">
-              {tr.auth.loginSubtitle}
+              {tr.profile.profileLoadErrorDesc}
             </p>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => loadProfile()}
-            leftIcon={<RefreshCw size={14} />}
-          >
-            {tr.profile.retryLoad}
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => loadProfile()}
+              leftIcon={<RefreshCw size={14} />}
+            >
+              {tr.profile.retryLoad}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => signOut()}
+              leftIcon={<LogOut size={14} />}
+            >
+              {tr.ui.signOut}
+            </Button>
+          </div>
         </HudPanel>
       </div>
     );

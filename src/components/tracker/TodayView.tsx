@@ -97,7 +97,7 @@ export default function TodayView({
       if (!isHabitCompletedOnDate(completions, h.id, todayStr)) {
         check.setDate(check.getDate() - 1);
       }
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < 365; i++) {
         if (isHabitCompletedOnDate(completions, h.id, toDateString(check))) {
           streak++;
           check.setDate(check.getDate() - 1);

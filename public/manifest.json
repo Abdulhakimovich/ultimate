@@ -4,8 +4,8 @@
   "description": "Next-level habit tracker, weekly planner, and progress analytics.",
   "start_url": "/tracker",
   "display": "standalone",
-  "background_color": "#07090E",
-  "theme_color": "#0076F9",
+  "background_color": "#010208",
+  "theme_color": "#0A5CFF",
   "orientation": "any",
   "icons": [
     {

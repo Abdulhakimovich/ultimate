@@ -151,9 +151,9 @@ export default function Ring({
             cx={tipX}
             cy={tipY}
             r={size >= 110 ? 4 : 2.5}
-            fill="var(--core)"
+            fill="var(--ring-tip)"
             style={{
-              filter: 'drop-shadow(0 0 6px var(--core))',
+              filter: 'drop-shadow(0 0 6px var(--ring-tip))',
               transition: animated ? 'all 400ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
             }}
           />
@@ -165,7 +165,7 @@ export default function Ring({
         <span
           className={`font-display font-bold tabular-nums leading-none ${valueTextSize}`}
           style={{
-            color: clamped === 100 && size >= 110 ? 'var(--core)' : 'var(--text)',
+            color: clamped === 100 && size >= 110 ? 'var(--ring-complete)' : 'var(--text)',
           }}
         >
           {centerNode ?? centerLabel ?? `${clamped}%`}

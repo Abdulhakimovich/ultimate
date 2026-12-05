@@ -100,6 +100,30 @@ export default function UltimateMonthlyTracker() {
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth() + 1;
 
+  const historyCompletions = useMemo(
+    () => (allCompletions.length > 0 ? allCompletions : completions),
+    [allCompletions, completions],
+  );
+
+  useEffect(() => {
+    if (!mobileMenuHabitId) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuHabitId(null);
+    };
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('[data-habit-mobile-menu]')) {
+        setMobileMenuHabitId(null);
+      }
+    };
+    document.addEventListener('keydown', handleEsc);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleEsc);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [mobileMenuHabitId]);
+
   useEffect(() => {
     loadHabits();
   }, [loadHabits]);
@@ -180,11 +204,11 @@ export default function UltimateMonthlyTracker() {
       let streak = 0;
       const check = new Date();
       const todayStr = toDateString(check);
-      if (!isHabitCompletedOnDate(completions, habitId, todayStr)) {
+      if (!isHabitCompletedOnDate(historyCompletions, habitId, todayStr)) {
         check.setDate(check.getDate() - 1);
       }
-      for (let i = 0; i < 90; i++) {
-        if (isHabitCompletedOnDate(completions, habitId, toDateString(check))) {
+      for (let i = 0; i < 365; i++) {
+        if (isHabitCompletedOnDate(historyCompletions, habitId, toDateString(check))) {
           streak++;
           check.setDate(check.getDate() - 1);
         } else {
@@ -193,14 +217,14 @@ export default function UltimateMonthlyTracker() {
       }
       return streak;
     },
-    [completions],
+    [historyCompletions],
   );
 
   const handleToggleHabit = useCallback(
     (habitId: string, dateStr: string) => {
       const todayStr = toDateString(new Date());
       const isAlreadyDone = isHabitCompletedOnDate(
-        completions,
+        historyCompletions,
         habitId,
         dateStr,
       );
@@ -240,7 +264,7 @@ export default function UltimateMonthlyTracker() {
 
       toggleCompletion(habitId, dateStr);
     },
-    [completions, toggleCompletion, getHabitStreak, tr],
+    [historyCompletions, toggleCompletion, getHabitStreak, tr],
   );
 
   const handleMoveHabit = (index: number, direction: 'up' | 'down') => {
@@ -307,7 +331,7 @@ export default function UltimateMonthlyTracker() {
       {mobileView === 'today' ? (
         <TodayView
           habits={habits}
-          completions={completions}
+          completions={historyCompletions}
           todayStr={toDateString(new Date())}
           language={language}
           onToggle={handleToggleHabit}
@@ -410,7 +434,7 @@ export default function UltimateMonthlyTracker() {
                     <tr className="border-b border-[var(--line)] bg-[var(--panel)]">
                       <th
                         className="sticky left-0 z-30 px-4 py-3.5 font-display text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)] bg-[var(--panel)] border-r border-[var(--line)] min-w-[232px]"
-                        style={{ boxShadow: '4px 0 14px rgba(0, 0, 0, 0.22)' }}
+                        style={{ boxShadow: '4px 0 14px var(--sticky-shadow)' }}
                       >
                         {tr.tracker.habit}
                       </th>
@@ -483,7 +507,7 @@ export default function UltimateMonthlyTracker() {
                           <td
                             className="sticky left-0 z-20 px-4 py-2.5 bg-[var(--panel)] group-hover:bg-[var(--raised)] border-r border-[var(--line)] transition-colors"
                             style={{
-                              boxShadow: '4px 0 14px rgba(0, 0, 0, 0.22)',
+                              boxShadow: '4px 0 14px var(--sticky-shadow)',
                             }}
                           >
                             <div className="flex items-center justify-between gap-2.5">
@@ -561,7 +585,7 @@ export default function UltimateMonthlyTracker() {
                               </div>
 
                               {/* Touch Actions Menu */}
-                              <div className="sm:hidden relative shrink-0">
+                              <div className="sm:hidden relative shrink-0" data-habit-mobile-menu>
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -723,7 +747,7 @@ export default function UltimateMonthlyTracker() {
                     <tr className="border-t border-[var(--line)] bg-[var(--raised)]">
                       <td
                         className="sticky left-0 z-20 px-4 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-[var(--electric-text)] bg-[var(--raised)] border-r border-[var(--line)]"
-                        style={{ boxShadow: '4px 0 14px rgba(0, 0, 0, 0.22)' }}
+                        style={{ boxShadow: '4px 0 14px var(--sticky-shadow)' }}
                       >
                         {tr.tracker.progressPct}
                       </td>
@@ -752,7 +776,7 @@ export default function UltimateMonthlyTracker() {
                     <tr className="border-t border-[var(--line)] bg-[var(--raised)]">
                       <td
                         className="sticky left-0 z-20 px-4 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-[var(--electric-text)] bg-[var(--raised)] border-r border-[var(--line)]"
-                        style={{ boxShadow: '4px 0 14px rgba(0, 0, 0, 0.22)' }}
+                        style={{ boxShadow: '4px 0 14px var(--sticky-shadow)' }}
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <Check size={14} strokeWidth={2.8} />

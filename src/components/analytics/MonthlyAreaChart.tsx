@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useId, useState, useEffect } from 'react';
+import { TrendingUp } from 'lucide-react';
 import {
   AreaChart,
   Area,
@@ -25,6 +26,7 @@ import {
   isHabitCompletedOnDate,
 } from '@/lib/utils/calculations';
 import Segmented from '@/components/ui/Segmented';
+import IconSquare from '@/components/ui/IconSquare';
 import Skeleton from '@/components/ui/Skeleton';
 
 interface TrendPoint {
@@ -178,15 +180,20 @@ export default function MonthlyAreaChart() {
     <div className="space-y-4">
       {/* Header + Daily / Monthly Toggle */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h3 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
-            {tr.analytics.executionTrend}
-          </h3>
-          <p className="text-xs text-[var(--text-2)] mt-0.5">
-            {viewMode === 'daily'
-              ? monthLabel
-              : `${tr.analytics.entirePeriod} · ${year}`}
-          </p>
+        <div className="flex items-center gap-3">
+          <IconSquare size="sm">
+            <TrendingUp size={15} />
+          </IconSquare>
+          <div>
+            <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
+              {tr.analytics.executionTrend}
+            </h2>
+            <p className="text-xs text-[var(--text-2)] mt-0.5">
+              {viewMode === 'daily'
+                ? monthLabel
+                : `${tr.analytics.entirePeriod} · ${year}`}
+            </p>
+          </div>
         </div>
 
         <Segmented
@@ -259,7 +266,7 @@ export default function MonthlyAreaChart() {
                 borderRadius: 0,
                 fontSize: 12,
                 color: 'var(--text)',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                boxShadow: '0 8px 24px var(--sticky-shadow)',
               }}
               formatter={(value) => [
                 value !== null && value !== undefined ? `${value}%` : '—',

@@ -1,5 +1,5 @@
 // Ultimate Habit Tracker - Service Worker
-const CACHE_NAME = 'ultimate-static-v4';
+const CACHE_NAME = 'ultimate-static-v5';
 
 // ONLY precache static assets. NEVER precache authenticated routes or dynamic pages.
 const STATIC_PRECACHE = [
@@ -53,7 +53,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/register') ||
     url.pathname.startsWith('/tracker') ||
     url.pathname.startsWith('/planner') ||
-    url.pathname.startsWith('/analytics');
+    url.pathname.startsWith('/analytics') ||
+    url.pathname.startsWith('/profile') ||
+    url.pathname.startsWith('/instruction');
 
   if (isProtectedOrAuth) {
     return;
