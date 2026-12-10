@@ -4,7 +4,7 @@ import { pgTable, uuid, text, timestamp, boolean, integer, jsonb, date, unique }
 export const profiles = pgTable('profiles', {
   id: uuid('id').primaryKey(),
   displayName: text('display_name'),
-  theme: text('theme').default('dark').notNull(),
+  theme: text('theme').default('light').notNull(),
   language: text('language').default('ru').notNull(),
   localImportDoneAt: timestamp('local_import_done_at', { withTimezone: true }),
   soundEnabled: boolean('sound_enabled').default(true).notNull(),

@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
-import { Zap, Calendar } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Zap, Calendar, Plus, Trash2 } from 'lucide-react';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
+import type { Habit } from '@/lib/types';
 import { toDateString, formatShortDotDate, isToday } from '@/lib/utils/dates';
 import {
   calculateTaskStats,
@@ -14,17 +15,21 @@ import {
   calculateHabitProgress,
 } from '@/lib/utils/calculations';
 import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
+import { useToast } from '@/hooks/useToast';
 import HudPanel from '@/components/ui/HudPanel';
 import Ring from '@/components/ui/Ring';
 import Checkbox from '@/components/ui/Checkbox';
 import ProgressBar from '@/components/ui/ProgressBar';
 import HabitIcon from '@/components/ui/HabitIcon';
+import Button from '@/components/ui/Button';
+import Modal from '@/components/ui/Modal';
+import AddHabitModal from '@/components/tracker/AddHabitModal';
 
 /**
  * 3-column Weekly Planner HUD summary window:
  * 1) Left: Planner title, clickable week start date chip, and weekly task completion badge.
  * 2) Center: 7-day completed tasks bar chart + segmented circular progress Ring.
- * 3) Right: Compact scrollable 7-day weekly habit overview table.
+ * 3) Right: Compact scrollable 7-day weekly habit overview table with add/delete actions.
  */
 export default function WeeklySummaryHeader() {
   const weekDays = usePlannerStore((s) => s.weekDays);
@@ -32,11 +37,21 @@ export default function WeeklySummaryHeader() {
   const setCurrentWeek = usePlannerStore((s) => s.setCurrentWeek);
   const habits = useHabitsStore((s) => s.habits);
   const completions = useHabitsStore((s) => s.completions);
+  const allCompletions = useHabitsStore((s) => s.allCompletions);
   const toggleCompletion = useHabitsStore((s) => s.toggleCompletion);
+  const addHabit = useHabitsStore((s) => s.addHabit);
+  const deleteHabit = useHabitsStore((s) => s.deleteHabit);
+  const setHabitTarget = useHabitsStore((s) => s.setHabitTarget);
 
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
+  const { toast } = useToast();
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const [showAddHabit, setShowAddHabit] = useState(false);
+  const [habitToDelete, setHabitToDelete] = useState<Habit | null>(null);
+
+  const habitCompletionsSource =
+    allCompletions.length > 0 ? allCompletions : completions;
 
   const dailyChartData = useMemo(() => {
     return weekDays.map((day, i) => {
@@ -72,7 +87,7 @@ export default function WeeklySummaryHeader() {
     return habits.map((habit) => {
       const weekCompletions = weekDays.map((day) => {
         const dateStr = toDateString(day);
-        return isHabitCompletedOnDate(completions, habit.id, dateStr);
+        return isHabitCompletedOnDate(habitCompletionsSource, habit.id, dateStr);
       });
       const completed = weekCompletions.filter(Boolean).length;
       return {
@@ -81,12 +96,20 @@ export default function WeeklySummaryHeader() {
         progress: calculateHabitProgress(completed, 7),
       };
     });
-  }, [habits, weekDays, completions]);
+  }, [habits, weekDays, habitCompletionsSource]);
+
+  const confirmDeleteHabit = () => {
+    if (!habitToDelete) return;
+    const name = getHabitDisplayName(habitToDelete, language);
+    deleteHabit(habitToDelete.id);
+    toast({ message: `${name}: ${tr.toast.habitDeleted}`, variant: 'info' });
+    setHabitToDelete(null);
+  };
 
   if (weekDays.length === 0) return null;
 
   const matrixGridCols =
-    'grid-cols-[minmax(66px,1fr)_repeat(7,22px)_56px] sm:grid-cols-[minmax(120px,1fr)_repeat(7,28px)_64px] lg:grid-cols-[minmax(82px,1fr)_repeat(7,22px)_54px] xl:grid-cols-[minmax(115px,1fr)_repeat(7,26px)_60px] gap-0.5 sm:gap-1.5 lg:gap-1 xl:gap-1.5';
+    'grid-cols-[minmax(64px,1fr)_repeat(7,22px)_58px] sm:grid-cols-[minmax(120px,1fr)_repeat(7,28px)_84px] lg:grid-cols-[minmax(82px,1fr)_repeat(7,22px)_72px] xl:grid-cols-[minmax(115px,1fr)_repeat(7,26px)_82px] gap-0.5 sm:gap-1.5 lg:gap-1 xl:gap-1.5';
 
   return (
     <HudPanel className="p-4 sm:p-5 lg:p-5 xl:p-6">
@@ -240,14 +263,36 @@ export default function WeeklySummaryHeader() {
 
         {/* Right: Compact Scrollable 7-Day Weekly Habit Overview */}
         <div className="lg:pl-3 xl:pl-6 min-w-0">
-          <h2 className="font-display text-xs font-bold uppercase tracking-[0.12em] text-center text-[var(--electric-text)] mb-2.5">
-            {tr.planner.habitTracker}
-          </h2>
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <h2 className="font-display text-xs font-bold uppercase tracking-[0.12em] text-[var(--electric-text)]">
+              {tr.planner.habitTracker}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowAddHabit(true)}
+              aria-label={tr.tracker.addHabit}
+              title={tr.tracker.addHabit}
+              className="no-print inline-flex items-center gap-1 min-h-[28px] px-2 border border-[var(--line-strong)] bg-[var(--raised)] font-display text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-2)] hover:border-[var(--electric)] hover:text-[var(--electric-text)] transition-colors cursor-pointer shrink-0"
+            >
+              <Plus size={12} />
+              <span className="hidden sm:inline">{tr.tracker.addHabit}</span>
+            </button>
+          </div>
 
           {habits.length === 0 ? (
-            <p className="text-xs text-center py-4 text-[var(--text-2)]">
-              {tr.tracker.noHabits}
-            </p>
+            <div className="py-4 text-center space-y-2.5 border border-[var(--line)] bg-[var(--raised)]/50 px-3">
+              <p className="text-xs text-[var(--text-2)]">
+                {tr.tracker.noHabits}
+              </p>
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Plus size={14} />}
+                onClick={() => setShowAddHabit(true)}
+              >
+                {tr.tracker.addHabit}
+              </Button>
+            </div>
           ) : (
             <div>
               {/* Pinned Column Headers */}
@@ -310,12 +355,21 @@ export default function WeeklySummaryHeader() {
                         </div>
                       ))}
 
-                      <div className="flex items-center justify-end pl-1">
+                      <div className="flex items-center justify-end gap-1 sm:gap-1.5 pl-1">
                         <ProgressBar
                           value={progress}
                           height={4}
-                          className="w-full"
+                          className="w-6 sm:w-10 lg:w-8 xl:w-11 shrink-0"
                         />
+                        <button
+                          type="button"
+                          onClick={() => setHabitToDelete(habit)}
+                          aria-label={`${displayName}: ${tr.tracker.deleteHabit}`}
+                          title={tr.tracker.deleteHabit}
+                          className="no-print inline-flex w-7 h-7 items-center justify-center rounded-none text-[var(--muted)] hover:text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors cursor-pointer shrink-0"
+                        >
+                          <Trash2 size={13} />
+                        </button>
                       </div>
                     </div>
                   );
@@ -325,6 +379,54 @@ export default function WeeklySummaryHeader() {
           )}
         </div>
       </div>
+
+      {/* Add Habit Modal directly from Weekly Planner */}
+      <AddHabitModal
+        isOpen={showAddHabit}
+        onClose={() => setShowAddHabit(false)}
+        onSave={({ target, ...fields }) => {
+          const newHabit = addHabit(fields);
+          if (target) setHabitTarget(newHabit.id, target);
+          toast({ message: tr.toast.habitAdded, variant: 'success' });
+          setShowAddHabit(false);
+        }}
+        existingHabits={habits}
+      />
+
+      {/* Delete Habit Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(habitToDelete)}
+        onClose={() => setHabitToDelete(null)}
+        title={tr.tracker.deleteHabit}
+        size="sm"
+      >
+        {habitToDelete && (
+          <div className="space-y-4">
+            <p className="text-sm text-[var(--text-2)] leading-relaxed">
+              {tr.tracker.deleteConfirm}{' '}
+              <strong className="font-semibold text-[var(--text)]">
+                {getHabitDisplayName(habitToDelete, language)}
+              </strong>
+            </p>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setHabitToDelete(null)}
+              >
+                {tr.ui.cancel}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={confirmDeleteHabit}
+              >
+                {tr.tracker.deleteHabit}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </HudPanel>
   );
 }

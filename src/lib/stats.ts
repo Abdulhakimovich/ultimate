@@ -1,5 +1,46 @@
-import type { HabitCompletion } from './types';
+import type { Habit, HabitCompletion } from './types';
 import { toDateString } from './utils/dates';
+
+/** Parse YYYY-MM-DD in local time without UTC shift. */
+export function parseLocalYmd(ymd: string): Date | null {
+  const parts = ymd.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+
+/** Inclusive day count between two local calendar dates (0 if end < start). */
+export function diffDaysInclusive(start: Date, end: Date): number {
+  const s = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const e = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  if (e < s) return 0;
+  return Math.round((e.getTime() - s.getTime()) / 86400000) + 1;
+}
+
+/** Determine earliest tracked date across active completions and habit creation dates. */
+export function getTrackingStartDate(
+  activeHistory: HabitCompletion[],
+  habits: Habit[],
+  todayStart: Date,
+): Date {
+  const todayStr = toDateString(todayStart);
+  const candidates: string[] = [];
+  for (const c of activeHistory) {
+    if (c.completed_date) candidates.push(c.completed_date);
+  }
+  for (const h of habits) {
+    if (h.created_at) {
+      const created = new Date(h.created_at);
+      if (!Number.isNaN(created.getTime())) {
+        const createdStr = toDateString(created);
+        candidates.push(createdStr <= todayStr ? createdStr : todayStr);
+      }
+    }
+  }
+  candidates.sort();
+  if (candidates.length === 0) return todayStart;
+  const parsed = parseLocalYmd(candidates[0]);
+  return parsed && parsed <= todayStart ? parsed : todayStart;
+}
 
 export interface HabitStats {
   activeHabits: number;

@@ -49,7 +49,7 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-const themeScript = `(function(){try{var s=localStorage.getItem('ult_theme');var t=(s==='dark'||s==='light')?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){var fb=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',fb);document.documentElement.style.colorScheme=fb;}})();`;
+const themeScript = `(function(){try{var s=localStorage.getItem('ult_theme');var t=(s==='dark'||s==='light')?s:(s==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):'light');document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');document.documentElement.style.colorScheme='light';}})();`;
 
 export default function RootLayout({
   children,
@@ -59,6 +59,7 @@ export default function RootLayout({
   return (
     <html
       lang="ru"
+      data-theme="light"
       suppressHydrationWarning
       className={`${inter.variable} ${spaceGrotesk.variable}`}
     >

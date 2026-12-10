@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Check, Flame, Info, Plus, Sparkles } from 'lucide-react';
+import { Check, Flame, Info, Plus, Sparkles, Trash2 } from 'lucide-react';
 import type { Habit, HabitCompletion } from '@/lib/types';
 import { isHabitCompletedOnDate } from '@/lib/utils/calculations';
 import { toDateString } from '@/lib/utils/dates';
@@ -27,6 +27,7 @@ interface TodayViewProps {
   onToggle: (habitId: string, dateStr: string) => void;
   onSwitchToGrid: () => void;
   onAddHabit: () => void;
+  onDeleteHabit?: (habit: Habit) => void;
   tr: ReturnType<typeof t>;
 }
 
@@ -43,6 +44,7 @@ export default function TodayView({
   onToggle,
   onSwitchToGrid,
   onAddHabit,
+  onDeleteHabit,
   tr,
 }: TodayViewProps) {
   const profile = useProfileStore((s) => s.profile);
@@ -336,30 +338,44 @@ export default function TodayView({
                       </div>
                     </div>
 
-                    {/* 44px touch check button */}
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={isDoneToday}
-                      aria-label={`${displayName}: ${isDoneToday ? tr.tracker.cellDone : tr.tracker.checkHabit}`}
-                      onClick={() => handleToggle(habit.id)}
-                      className="flex w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 items-center justify-center cursor-pointer active:scale-90 transition-transform"
-                    >
-                      <span
-                        className="flex w-[26px] h-[26px] items-center justify-center rounded-none transition-all"
-                        style={{
-                          background: isDoneToday ? 'var(--electric-fill)' : 'var(--off)',
-                          border: isDoneToday
-                            ? '0'
-                            : '1.5px solid var(--line-strong)',
-                          boxShadow: isDoneToday ? '0 0 12px var(--glow)' : 'none',
-                        }}
+                    {/* Optional Delete + 44px touch check button */}
+                    <div className="flex items-center gap-1 shrink-0">
+                      {onDeleteHabit && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteHabit(habit)}
+                          aria-label={`${displayName}: ${tr.tracker.deleteHabit}`}
+                          title={tr.tracker.deleteHabit}
+                          className="flex w-10 h-10 min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors cursor-pointer"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isDoneToday}
+                        aria-label={`${displayName}: ${isDoneToday ? tr.tracker.cellDone : tr.tracker.checkHabit}`}
+                        onClick={() => handleToggle(habit.id)}
+                        className="flex w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 items-center justify-center cursor-pointer active:scale-90 transition-transform"
                       >
-                        {isDoneToday && (
-                          <Check size={16} strokeWidth={3} className="text-[#FFFFFF]" />
-                        )}
-                      </span>
-                    </button>
+                        <span
+                          className="flex w-[26px] h-[26px] items-center justify-center rounded-none transition-all"
+                          style={{
+                            background: isDoneToday ? 'var(--electric-fill)' : 'var(--off)',
+                            border: isDoneToday
+                              ? '0'
+                              : '1.5px solid var(--line-strong)',
+                            boxShadow: isDoneToday ? '0 0 12px var(--glow)' : 'none',
+                          }}
+                        >
+                          {isDoneToday && (
+                            <Check size={16} strokeWidth={3} className="text-[#FFFFFF]" />
+                          )}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 );
               })}

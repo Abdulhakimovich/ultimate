@@ -3,7 +3,99 @@ import type { Habit, HabitCompletion, MonthlyGoal } from '@/lib/types';
 import * as dataHabits from '@/lib/data/habits';
 import * as dataCompletions from '@/lib/data/completions';
 import * as dataGoals from '@/lib/data/goals';
+import { getProfile } from '@/lib/data/profile';
+import { createClient } from '@/lib/supabase/client';
+import { DEFAULT_HABIT_TEMPLATES } from '@/lib/defaultHabits';
+import { getLegacyDataSummary, toDeterministicUUID } from '@/lib/legacy-import';
+import { useLanguageStore } from '@/store/languageStore';
 import { useToastStore } from '@/stores/toastStore';
+
+const DEFAULTS_SEEDED_PREFIX = 'ult_defaults_seeded:';
+let loadHabitsInFlight: Promise<void> | null = null;
+
+async function seedDefaultHabitsIfEligible(): Promise<Habit[]> {
+  try {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const localKey = `${DEFAULTS_SEEDED_PREFIX}${user.id}`;
+    if (typeof window !== 'undefined') {
+      try {
+        if (localStorage.getItem(localKey) === '1') return [];
+      } catch {}
+    }
+
+    if (user.user_metadata?.default_habits_seeded === true) {
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(localKey, '1');
+        } catch {}
+      }
+      return [];
+    }
+
+    // Never re-seed if user already created or archived habits previously
+    const allExisting = await dataHabits.getAllHabits();
+    if (allExisting.length > 0) {
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(localKey, '1');
+        } catch {}
+      }
+      supabase.auth.updateUser({ data: { default_habits_seeded: true } }).catch(() => {});
+      return [];
+    }
+
+    // Do not pre-seed if user has un-imported legacy localStorage data waiting for prompt
+    if (typeof window !== 'undefined' && getLegacyDataSummary().hasData) {
+      const profile = await getProfile();
+      if (profile && !profile.local_import_done_at) {
+        return [];
+      }
+    }
+
+    const lang = useLanguageStore.getState().language;
+    const nowIso = new Date().toISOString();
+    const starterHabits: Habit[] = await Promise.all(
+      DEFAULT_HABIT_TEMPLATES.map(async (tpl, idx) => ({
+        id: await toDeterministicUUID(user.id, tpl.key),
+        user_id: user.id,
+        name: tpl.names[lang] || tpl.names.en,
+        icon: tpl.icon,
+        color: tpl.color,
+        created_at: nowIso,
+        archived: false,
+        sort_order: idx,
+      }))
+    );
+
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(localKey, '1');
+      } catch {}
+    }
+
+    try {
+      await dataHabits.createHabitsBatch(starterHabits);
+    } catch (insertErr) {
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.removeItem(localKey);
+        } catch {}
+      }
+      throw insertErr;
+    }
+
+    supabase.auth.updateUser({ data: { default_habits_seeded: true } }).catch(() => {});
+    return await dataHabits.getHabits();
+  } catch (err) {
+    console.warn('Could not seed default habits:', err);
+    return [];
+  }
+}
 
 function handleError(error: unknown, fallbackMessage: string) {
   const message = error instanceof Error ? error.message : fallbackMessage;
@@ -52,14 +144,28 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   isLoading: true,
 
   loadHabits: async () => {
-    try {
-      set({ isLoading: true });
-      const habits = await dataHabits.getHabits();
-      set({ habits, isLoading: false });
-    } catch (err) {
-      handleError(err, 'Failed to load habits');
-      set({ isLoading: false });
+    if (loadHabitsInFlight) {
+      return loadHabitsInFlight;
     }
+    loadHabitsInFlight = (async () => {
+      try {
+        set({ isLoading: true });
+        let habits = await dataHabits.getHabits();
+        if (habits.length === 0) {
+          const seeded = await seedDefaultHabitsIfEligible();
+          if (seeded.length > 0) {
+            habits = seeded;
+          }
+        }
+        set({ habits, isLoading: false });
+      } catch (err) {
+        handleError(err, 'Failed to load habits');
+        set({ isLoading: false });
+      } finally {
+        loadHabitsInFlight = null;
+      }
+    })();
+    return loadHabitsInFlight;
   },
 
   loadCompletions: async (year: number, month: number) => {
@@ -119,6 +225,14 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     const previousHabits = get().habits;
     const previousCompletions = get().completions;
     const previousAllCompletions = get().allCompletions;
+    const targetHabit = previousHabits.find((h) => h.id === id);
+
+    // Ensure defaults are never re-seeded after a user intentionally deletes a habit
+    if (typeof window !== 'undefined' && targetHabit?.user_id) {
+      try {
+        localStorage.setItem(`${DEFAULTS_SEEDED_PREFIX}${targetHabit.user_id}`, '1');
+      } catch {}
+    }
 
     set({
       habits: previousHabits.filter((h) => h.id !== id),

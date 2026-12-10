@@ -340,6 +340,7 @@ export default function UltimateMonthlyTracker() {
             setEditingHabit(null);
             setShowModal(true);
           }}
+          onDeleteHabit={(h) => setHabitToDelete(h)}
           tr={tr}
         />
       ) : (
@@ -540,7 +541,7 @@ export default function UltimateMonthlyTracker() {
                               </div>
 
                               {/* Desktop hover/focus quick actions */}
-                              <div className="hidden sm:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0">
+                              <div className="hidden sm:flex items-center gap-0.5 opacity-75 lg:opacity-45 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => handleMoveHabit(hIdx, 'up')}
@@ -829,6 +830,7 @@ export default function UltimateMonthlyTracker() {
           setEditingHabit(null);
         }}
         onSave={handleSaveHabit}
+        onDelete={(h) => setHabitToDelete(h)}
         editHabit={editingHabit}
         existingHabits={habits}
       />

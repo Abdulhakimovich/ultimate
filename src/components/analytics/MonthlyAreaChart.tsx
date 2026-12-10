@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useId, useState, useEffect } from 'react';
-import { TrendingUp } from 'lucide-react';
+import { TrendingUp, Calendar as CalendarIcon, CheckCircle2 } from 'lucide-react';
 import {
   AreaChart,
   Area,
@@ -15,6 +15,8 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { useMounted } from '@/hooks/useMounted';
 import { t } from '@/lib/i18n';
+import { getTrackingStartDate } from '@/lib/stats';
+import { formatDays } from '@/lib/utils/plural';
 import {
   startOfMonth,
   endOfMonth,
@@ -25,9 +27,11 @@ import {
   calculateDailyCompletion,
   isHabitCompletedOnDate,
 } from '@/lib/utils/calculations';
-import Segmented from '@/components/ui/Segmented';
 import IconSquare from '@/components/ui/IconSquare';
+import Tag from '@/components/ui/Tag';
 import Skeleton from '@/components/ui/Skeleton';
+
+export type ChartPeriod = 'monthly' | 'yearly' | 'allTime';
 
 interface TrendPoint {
   day: string;
@@ -35,15 +39,58 @@ interface TrendPoint {
   fullLabel: string;
 }
 
+export interface MonthlyAreaChartProps {
+  /** Period to plot in this dedicated line graph panel. */
+  period?: ChartPeriod;
+  /** Optional summary stats for the panel header badge & caption. */
+  summaryPct?: number;
+  summaryDone?: number;
+  summaryPossible?: number;
+  elapsedDays?: number;
+  activeDays?: number;
+}
+
+function computeMonthCompletionPct(
+  year: number,
+  month1Based: number,
+  elapsedInMonth: number,
+  activeHistory: { completed_date: string }[],
+  habitCount: number,
+): number {
+  if (habitCount <= 0 || elapsedInMonth <= 0) return 0;
+  const monthPrefix = `${year}-${String(month1Based).padStart(2, '0')}`;
+  const maxDatePrefix = `${monthPrefix}-${String(elapsedInMonth).padStart(2, '0')}`;
+  let done = 0;
+  for (const c of activeHistory) {
+    if (
+      c.completed_date.startsWith(monthPrefix) &&
+      c.completed_date <= maxDatePrefix
+    ) {
+      done++;
+    }
+  }
+  const totalPossible = elapsedInMonth * habitCount;
+  return totalPossible > 0
+    ? Math.min(100, Math.round((done / totalPossible) * 100))
+    : 0;
+}
+
 /**
- * Execution trend area chart for Analytics supporting both
- * Monthly (Full Year) and Daily (Selected Month) modes.
- * Uses null for pre-start months and future dates so zero cliffs never appear.
+ * Reusable Electric Blue line/area graph for Analytics.
+ * Supports separate 'monthly' (daily in selected month), 'yearly' (Jan-Dec of selected year),
+ * and 'allTime' (entire tracked history up to today) graphs.
+ * Plots null for pre-start and future dates so zero-cliffs never appear.
  */
-export default function MonthlyAreaChart() {
+export default function MonthlyAreaChart({
+  period = 'monthly',
+  summaryPct,
+  summaryDone,
+  summaryPossible,
+  elapsedDays,
+  activeDays,
+}: MonthlyAreaChartProps) {
   const mounted = useMounted();
   const gradId = useId();
-  const [viewMode, setViewMode] = useState<'monthly' | 'daily'>('monthly');
   const [isMobile, setIsMobile] = useState(false);
 
   const habits = useHabitsStore((s) => s.habits);
@@ -63,11 +110,27 @@ export default function MonthlyAreaChart() {
   const year = currentMonth.getFullYear();
   const monthIdx = currentMonth.getMonth();
   const monthLabel = `${tr.months[monthIdx]} ${year}`;
-  const sourceCompletions =
-    allCompletions.length > 0 ? allCompletions : completions;
+
+  const activeHistory = useMemo(() => {
+    const raw = allCompletions.length > 0 ? allCompletions : completions;
+    const ids = new Set(habits.map((h) => h.id));
+    return raw.filter((c) => ids.has(c.habit_id));
+  }, [allCompletions, completions, habits]);
+
+  // Earliest tracked date across completions and habit creation dates (capped at today)
+  const trackingStart = useMemo(() => {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startDate = getTrackingStartDate(activeHistory, habits, todayStart);
+    return {
+      date: startDate,
+      year: startDate.getFullYear(),
+      month: startDate.getMonth() + 1,
+    };
+  }, [activeHistory, habits]);
 
   const dailyChartData: TrendPoint[] = useMemo(() => {
-    if (!mounted || habits.length === 0) return [];
+    if (!mounted || habits.length === 0 || period !== 'monthly') return [];
 
     const start = startOfMonth(currentMonth);
     const end = endOfMonth(currentMonth);
@@ -80,7 +143,7 @@ export default function MonthlyAreaChart() {
       const completedCount = isFuture
         ? null
         : habits.filter((h) =>
-            isHabitCompletedOnDate(sourceCompletions, h.id, dateStr),
+            isHabitCompletedOnDate(activeHistory, h.id, dateStr),
           ).length;
 
       const percentage =
@@ -94,36 +157,20 @@ export default function MonthlyAreaChart() {
         fullLabel: `${day.getDate()} ${tr.months[monthIdx]} ${year}`,
       };
     });
-  }, [mounted, habits, sourceCompletions, currentMonth, tr.months, monthIdx, year]);
+  }, [mounted, habits, activeHistory, currentMonth, tr.months, monthIdx, year, period]);
 
-  const annualChartData: TrendPoint[] = useMemo(() => {
-    if (!mounted || habits.length === 0) return [];
+  const yearlyChartData: TrendPoint[] = useMemo(() => {
+    if (!mounted || habits.length === 0 || period !== 'yearly') return [];
 
     const now = new Date();
     const currentRealYear = now.getFullYear();
     const currentRealMonth = now.getMonth() + 1;
 
-    const validDates = sourceCompletions
-      .map((c) => c.completed_date)
-      .filter(Boolean)
-      .sort();
-
-    if (validDates.length === 0) {
-      return tr.shortMonths.map((mShort, idx) => ({
-        day: mShort,
-        percentage: null,
-        fullLabel: `${tr.months[idx]} ${year}`,
-      }));
-    }
-
-    const [earliestYear, earliestMonth] = validDates[0].split('-').map(Number);
-
     return tr.shortMonths.map((mShort, idx) => {
       const targetMonth = idx + 1;
-      const monthPrefix = `${year}-${String(targetMonth).padStart(2, '0')}`;
       const isBeforeStart =
-        year < earliestYear ||
-        (year === earliestYear && targetMonth < earliestMonth);
+        year < trackingStart.year ||
+        (year === trackingStart.year && targetMonth < trackingStart.month);
       const isAfterNow =
         year > currentRealYear ||
         (year === currentRealYear && targetMonth > currentRealMonth);
@@ -137,34 +184,94 @@ export default function MonthlyAreaChart() {
       }
 
       const daysInTargetMonth = new Date(year, targetMonth, 0).getDate();
-      const elapsedDays =
+      const elapsedInMonth =
         year === currentRealYear && targetMonth === currentRealMonth
           ? Math.max(1, now.getDate())
           : daysInTargetMonth;
 
-      const maxDatePrefix = `${year}-${String(targetMonth).padStart(2, '0')}-${String(elapsedDays).padStart(2, '0')}`;
-      const monthCompletions = sourceCompletions.filter(
-        (c) =>
-          c.completed_date.startsWith(monthPrefix) &&
-          c.completed_date <= maxDatePrefix,
-      );
-
-      const totalPossible = elapsedDays * habits.length;
-      const pct =
-        totalPossible > 0
-          ? Math.min(
-              100,
-              Math.round((monthCompletions.length / totalPossible) * 100),
-            )
-          : 0;
-
       return {
         day: mShort,
-        percentage: pct,
+        percentage: computeMonthCompletionPct(
+          year,
+          targetMonth,
+          elapsedInMonth,
+          activeHistory,
+          habits.length,
+        ),
         fullLabel: `${tr.months[idx]} ${year}`,
       };
     });
-  }, [mounted, habits.length, tr.shortMonths, tr.months, year, sourceCompletions]);
+  }, [mounted, habits.length, tr, year, trackingStart, activeHistory, period]);
+
+  const allTimeChartData: TrendPoint[] = useMemo(() => {
+    if (!mounted || habits.length === 0 || period !== 'allTime') return [];
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const currentRealYear = now.getFullYear();
+    const currentRealMonth = now.getMonth() + 1;
+
+    // Build month list from trackingStart (year, month) through today's month
+    const monthSpan: Array<{ y: number; m: number }> = [];
+    let cursorY = trackingStart.year;
+    let cursorM = trackingStart.month;
+    while (
+      cursorY < currentRealYear ||
+      (cursorY === currentRealYear && cursorM <= currentRealMonth)
+    ) {
+      monthSpan.push({ y: cursorY, m: cursorM });
+      cursorM++;
+      if (cursorM > 12) {
+        cursorM = 1;
+        cursorY++;
+      }
+    }
+
+    // Within a single starting month, plot day-by-day from trackingStart.date to today
+    if (monthSpan.length <= 1) {
+      const days = eachDayOfInterval({
+        start: trackingStart.date <= todayStart ? trackingStart.date : todayStart,
+        end: todayStart,
+      });
+      return days.map((d) => {
+        const dateStr = toDateString(d);
+        const doneCount = habits.filter((h) =>
+          isHabitCompletedOnDate(activeHistory, h.id, dateStr),
+        ).length;
+        const mShort = tr.shortMonths[d.getMonth()];
+        return {
+          day: `${d.getDate()} ${mShort}`,
+          percentage: calculateDailyCompletion(doneCount, habits.length),
+          fullLabel: `${d.getDate()} ${tr.months[d.getMonth()]} ${d.getFullYear()}`,
+        };
+      });
+    }
+
+    // Across 2+ months / multiple years, plot every calendar month cleanly
+    const multiYear = monthSpan.some((item) => item.y !== currentRealYear);
+    return monthSpan.map(({ y, m }) => {
+      const idx = m - 1;
+      const daysInTargetMonth = new Date(y, m, 0).getDate();
+      const elapsedInMonth =
+        y === currentRealYear && m === currentRealMonth
+          ? Math.max(1, now.getDate())
+          : daysInTargetMonth;
+      const label = multiYear
+        ? `${tr.shortMonths[idx]} '${String(y).slice(2)}`
+        : tr.shortMonths[idx];
+      return {
+        day: label,
+        percentage: computeMonthCompletionPct(
+          y,
+          m,
+          elapsedInMonth,
+          activeHistory,
+          habits.length,
+        ),
+        fullLabel: `${tr.months[idx]} ${y}`,
+      };
+    });
+  }, [mounted, habits, trackingStart, activeHistory, tr, period]);
 
   if (!mounted) {
     return <Skeleton height={236} />;
@@ -172,44 +279,107 @@ export default function MonthlyAreaChart() {
 
   if (habits.length === 0) return null;
 
-  const activeData = viewMode === 'daily' ? dailyChartData : annualChartData;
-  const xInterval =
-    viewMode === 'daily' ? (isMobile ? 4 : 0) : isMobile ? 1 : 0;
+  const activeData =
+    period === 'monthly'
+      ? dailyChartData
+      : period === 'yearly'
+        ? yearlyChartData
+        : allTimeChartData;
+
+  const xInterval = (() => {
+    if (period === 'monthly') return isMobile ? 4 : 0;
+    if (period === 'yearly') return isMobile ? 1 : 0;
+    const targetTicks = isMobile ? 5 : 12;
+    return activeData.length > targetTicks
+      ? Math.max(1, Math.floor(activeData.length / targetTicks))
+      : 0;
+  })();
+
+  const headerMeta = (() => {
+    if (period === 'monthly') {
+      return {
+        title: tr.analytics.monthlyProgress,
+        subtitle: tr.analytics.monthlyGraphDesc,
+        tag: monthLabel,
+        tagVariant: 'electric' as const,
+        icon: <CalendarIcon size={15} />,
+        footerDetail:
+          elapsedDays !== undefined
+            ? elapsedDays > 0
+              ? `${formatDays(elapsedDays, language)} · ${monthLabel}`
+              : tr.analytics.noDataPeriod
+            : monthLabel,
+      };
+    }
+    if (period === 'yearly') {
+      return {
+        title: tr.analytics.yearlyProgress,
+        subtitle: tr.analytics.yearlyGraphDesc,
+        tag: String(year),
+        tagVariant: 'muted' as const,
+        icon: <TrendingUp size={15} />,
+        footerDetail:
+          elapsedDays !== undefined
+            ? elapsedDays > 0
+              ? `${formatDays(elapsedDays, language)} · ${year}`
+              : tr.analytics.noDataPeriod
+            : String(year),
+      };
+    }
+    return {
+      title: tr.analytics.allTimeProgress,
+      subtitle: tr.analytics.allTimeGraphDesc,
+      tag: tr.analytics.entirePeriod,
+      tagVariant: 'muted' as const,
+      icon: <CheckCircle2 size={15} />,
+      footerDetail:
+        elapsedDays !== undefined && activeDays !== undefined
+          ? elapsedDays > 0
+            ? `${formatDays(elapsedDays, language)} · ${activeDays} ${tr.analytics.activeDaysLabel}`
+            : tr.analytics.noDataPeriod
+          : tr.analytics.entirePeriod,
+    };
+  })();
 
   return (
     <div className="space-y-4">
-      {/* Header + Daily / Monthly Toggle */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
-          <IconSquare size="sm">
-            <TrendingUp size={15} />
-          </IconSquare>
-          <div>
-            <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
-              {tr.analytics.executionTrend}
-            </h2>
+      {/* Header + Separate Figure Summary */}
+      <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3 min-w-0">
+          <IconSquare size="sm">{headerMeta.icon}</IconSquare>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
+                {headerMeta.title}
+              </h2>
+              <Tag variant={headerMeta.tagVariant}>{headerMeta.tag}</Tag>
+            </div>
             <p className="text-xs text-[var(--text-2)] mt-0.5">
-              {viewMode === 'daily'
-                ? monthLabel
-                : `${tr.analytics.entirePeriod} · ${year}`}
+              {headerMeta.subtitle}
             </p>
           </div>
         </div>
 
-        <Segmented
-          size="sm"
-          value={viewMode}
-          onChange={setViewMode}
-          ariaLabel={tr.analytics.executionTrend}
-          className="max-w-full flex-wrap sm:flex-nowrap"
-          options={[
-            { value: 'daily', label: tr.analytics.dailyView },
-            { value: 'monthly', label: tr.analytics.allMonths },
-          ]}
-        />
+        {summaryPct !== undefined && (
+          <div className="flex items-baseline gap-2.5 shrink-0">
+            <span className="font-display text-2xl font-bold tabular-nums leading-none text-[var(--electric-text)]">
+              {summaryPct}%
+            </span>
+            {summaryDone !== undefined && summaryPossible !== undefined && (
+              <span className="font-display text-xs font-semibold tabular-nums text-[var(--text-2)]">
+                {summaryDone} / {summaryPossible} {tr.analytics.checkinsLabel}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      <div style={{ height: '190px' }}>
+      {/* Line Graph */}
+      <div
+        style={{ height: '190px' }}
+        role="img"
+        aria-label={`${headerMeta.title}: ${summaryPct ?? 0}% (${headerMeta.footerDetail})`}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={activeData}
@@ -220,7 +390,7 @@ export default function MonthlyAreaChart() {
                 <stop
                   offset="5%"
                   stopColor="var(--electric)"
-                  stopOpacity={0.36}
+                  stopOpacity={0.32}
                 />
                 <stop
                   offset="95%"
@@ -288,20 +458,25 @@ export default function MonthlyAreaChart() {
               connectNulls={false}
               animationDuration={400}
               dot={{
-                r: viewMode === 'monthly' ? 4 : 2.5,
+                r: period === 'monthly' ? 2.5 : 3.5,
                 fill: 'var(--electric-fill)',
                 strokeWidth: 0,
               }}
               activeDot={{
                 r: 5.5,
-                fill: 'var(--core)',
-                stroke: 'var(--electric)',
+                fill: 'var(--ring-tip)',
+                stroke: 'var(--electric-deep)',
                 strokeWidth: 2,
               }}
             />
           </AreaChart>
         </ResponsiveContainer>
       </div>
+
+      {/* Text summary alternative below chart */}
+      <p className="text-xs text-[var(--muted)] tabular-nums">
+        {headerMeta.footerDetail}
+      </p>
     </div>
   );
 }

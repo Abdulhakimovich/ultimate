@@ -1,4 +1,5 @@
 import type { Habit } from '@/lib/types';
+import { resolveStarterHabitName } from '@/lib/defaultHabits';
 
 export const DEFAULT_HABIT_NAMES: Record<string, Record<'ru' | 'en' | 'uz', string>> = {
   'h-1': { ru: 'Ранний подъем', en: 'Early Morning Rise', uz: 'Erta tongda uyg‘onish' },
@@ -15,6 +16,10 @@ export const DEFAULT_HABIT_NAMES: Record<string, Record<'ru' | 'en' | 'uz', stri
 export function getHabitDisplayName(habit: Habit, lang: 'ru' | 'en' | 'uz'): string {
   if (DEFAULT_HABIT_NAMES[habit.id] && DEFAULT_HABIT_NAMES[habit.id][lang]) {
     return DEFAULT_HABIT_NAMES[habit.id][lang];
+  }
+  const starterName = resolveStarterHabitName(habit, lang);
+  if (starterName) {
+    return starterName;
   }
   return habit.name;
 }

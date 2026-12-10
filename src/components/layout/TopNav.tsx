@@ -113,8 +113,8 @@ export default function TopNav() {
   };
 
   const navItems = [
-    { href: '/tracker', label: tr.navShort.tracker, icon: Calendar },
     { href: '/planner', label: tr.navShort.planner, icon: LayoutGrid },
+    { href: '/tracker', label: tr.navShort.tracker, icon: Calendar },
     { href: '/analytics', label: tr.navShort.analytics, icon: BarChart3 },
     { href: '/instruction', label: tr.navShort.guide, icon: BookOpen },
   ];
@@ -133,7 +133,7 @@ export default function TopNav() {
           {/* Brand + Desktop Links */}
           <div className="flex h-full items-center gap-6 lg:gap-8 min-w-0">
             <Link
-              href="/tracker"
+              href="/planner"
               className="group shrink-0 inline-flex items-center focus-visible:outline-2"
               aria-label={tr.appName}
             >

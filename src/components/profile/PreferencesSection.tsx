@@ -31,7 +31,7 @@ export default function PreferencesSection() {
   const toggleHaptics = useFeedbackStore((s) => s.toggleHaptics);
 
   const tr = t(language);
-  const activeThemeChoice: ThemeChoice = mounted ? choice : 'dark';
+  const activeThemeChoice: ThemeChoice = mounted ? choice : 'light';
 
   const handleSoundToggle = () => {
     toggleSound();

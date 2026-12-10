@@ -67,82 +67,6 @@
    ========================================================================== */
 
 :root,
-[data-theme="dark"] {
-  --bg:                  #010208;
-  --panel:               #070C1B;
-  --raised:              #0B142B;
-  --line:                #14224A;
-  --line-strong:         #2A4580;
-  --text:                #EAF1FF;
-  --text-2:              #A3B4D6;
-  --muted:               #7587AE;
-  --electric:            #0C79F0;
-  --electric-fill:       #0A5CFF;
-  --electric-text:       #4D9BFF;
-  --electric-deep:       #023BB8;
-  --halo:                #010D66;
-  --core:                #AAF4FC;
-
-  --nav:                 rgba(1, 2, 8, 0.88);
-  --glow:                rgba(12, 121, 240, 0.50);
-  --glow-soft:           rgba(12, 121, 240, 0.14);
-  --grid:                rgba(12, 121, 240, 0.055);
-  --off:                 #0B142B;
-  --ring-off:            #14224A;
-  --ring-complete:       var(--core);
-  --ring-tip:            var(--core);
-  --sticky-shadow:       rgba(0, 0, 0, 0.34);
-  --weekend:             #FFB454;
-  --danger:              #FF6B7A;
-  --danger-soft:         rgba(255, 107, 122, 0.12);
-  --focus-ring:          var(--core);
-
-  /* Heatmap intensity scale */
-  --heatmap-1:           rgba(10, 92, 255, 0.28);
-  --heatmap-2:           rgba(10, 92, 255, 0.50);
-  --heatmap-3:           rgba(12, 121, 240, 0.76);
-  --heatmap-4:           #0A5CFF;
-
-  /* Semantic compatibility variables */
-  --ground:              var(--bg);
-  --text2:               var(--text-2);
-  --blue:                var(--electric-fill);
-  --blue-text:           var(--electric-text);
-  --blue-glow:           var(--glow);
-  --blue-soft:           var(--glow-soft);
-  --bg-primary:          var(--bg);
-  --bg-secondary:        var(--panel);
-  --bg-card:             var(--panel);
-  --bg-card-alt:         var(--raised);
-  --bg-elevated:         var(--raised);
-  --bg-header:           var(--nav);
-  --bg-glass:            var(--nav);
-  --electric-dim:        var(--electric-deep);
-  --electric-glow:       var(--glow-soft);
-  --electric-muted:      var(--glow-soft);
-  --electric-bright:     var(--electric-text);
-  --blue-mid:            var(--electric);
-  --blue-deep:           var(--electric-deep);
-  --blue-neon:           var(--core);
-  --blue-button:         var(--electric-fill);
-  --accent-green:        var(--electric-text);
-  --accent-green-dim:    var(--electric-deep);
-  --accent-purple:       var(--electric-text);
-  --accent-orange:       var(--weekend);
-  --accent-red:          var(--danger);
-  --accent-gold:         var(--weekend);
-  --accent-gold-text:    var(--weekend);
-  --text-primary:        var(--text);
-  --text-secondary:      var(--text-2);
-  --text-muted:          var(--muted);
-  --text-bright:         var(--text);
-  --border:              var(--line);
-  --border-bright:       var(--line-strong);
-  --border-subtle:       var(--line);
-
-  --color-scheme: dark;
-}
-
 [data-theme="light"] {
   --bg:                  #EDF2FA;
   --panel:               #FFFFFF;
@@ -219,12 +143,88 @@
   --color-scheme: light;
 }
 
+[data-theme="dark"] {
+  --bg:                  #010208;
+  --panel:               #070C1B;
+  --raised:              #0B142B;
+  --line:                #14224A;
+  --line-strong:         #2A4580;
+  --text:                #EAF1FF;
+  --text-2:              #A3B4D6;
+  --muted:               #7587AE;
+  --electric:            #0C79F0;
+  --electric-fill:       #0A5CFF;
+  --electric-text:       #4D9BFF;
+  --electric-deep:       #023BB8;
+  --halo:                #010D66;
+  --core:                #AAF4FC;
+
+  --nav:                 rgba(1, 2, 8, 0.88);
+  --glow:                rgba(12, 121, 240, 0.50);
+  --glow-soft:           rgba(12, 121, 240, 0.14);
+  --grid:                rgba(12, 121, 240, 0.055);
+  --off:                 #0B142B;
+  --ring-off:            #14224A;
+  --ring-complete:       var(--core);
+  --ring-tip:            var(--core);
+  --sticky-shadow:       rgba(0, 0, 0, 0.34);
+  --weekend:             #FFB454;
+  --danger:              #FF6B7A;
+  --danger-soft:         rgba(255, 107, 122, 0.12);
+  --focus-ring:          var(--core);
+
+  /* Heatmap intensity scale */
+  --heatmap-1:           rgba(10, 92, 255, 0.28);
+  --heatmap-2:           rgba(10, 92, 255, 0.50);
+  --heatmap-3:           rgba(12, 121, 240, 0.76);
+  --heatmap-4:           #0A5CFF;
+
+  /* Semantic compatibility variables */
+  --ground:              var(--bg);
+  --text2:               var(--text-2);
+  --blue:                var(--electric-fill);
+  --blue-text:           var(--electric-text);
+  --blue-glow:           var(--glow);
+  --blue-soft:           var(--glow-soft);
+  --bg-primary:          var(--bg);
+  --bg-secondary:        var(--panel);
+  --bg-card:             var(--panel);
+  --bg-card-alt:         var(--raised);
+  --bg-elevated:         var(--raised);
+  --bg-header:           var(--nav);
+  --bg-glass:            var(--nav);
+  --electric-dim:        var(--electric-deep);
+  --electric-glow:       var(--glow-soft);
+  --electric-muted:      var(--glow-soft);
+  --electric-bright:     var(--electric-text);
+  --blue-mid:            var(--electric);
+  --blue-deep:           var(--electric-deep);
+  --blue-neon:           var(--core);
+  --blue-button:         var(--electric-fill);
+  --accent-green:        var(--electric-text);
+  --accent-green-dim:    var(--electric-deep);
+  --accent-purple:       var(--electric-text);
+  --accent-orange:       var(--weekend);
+  --accent-red:          var(--danger);
+  --accent-gold:         var(--weekend);
+  --accent-gold-text:    var(--weekend);
+  --text-primary:        var(--text);
+  --text-secondary:      var(--text-2);
+  --text-muted:          var(--muted);
+  --text-bright:         var(--text);
+  --border:              var(--line);
+  --border-bright:       var(--line-strong);
+  --border-subtle:       var(--line);
+
+  --color-scheme: dark;
+}
+
 /* ==========================================================================
    BASE TYPOGRAPHY & BACKDROP GRID + HALO
    ========================================================================== */
 html {
   font-size: 100%;
-  color-scheme: var(--color-scheme, dark);
+  color-scheme: var(--color-scheme, light);
   scroll-behavior: smooth;
 }
 

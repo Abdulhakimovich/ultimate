@@ -16,9 +16,14 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { useMounted } from '@/hooks/useMounted';
 import { t } from '@/lib/i18n';
-import { computeStreaks } from '@/lib/stats';
+import {
+  computeStreaks,
+  diffDaysInclusive,
+  getTrackingStartDate,
+} from '@/lib/stats';
 import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
 import { getDaysUnit, formatDays } from '@/lib/utils/plural';
+import { toDateString } from '@/lib/utils/dates';
 import DailyBarChart from '@/components/analytics/DailyBarChart';
 import MonthlyAreaChart from '@/components/analytics/MonthlyAreaChart';
 import WeeklyPlannerIndicator from '@/components/analytics/WeeklyPlannerIndicator';
@@ -37,7 +42,7 @@ import Skeleton from '@/components/ui/Skeleton';
  * - 4 clean KPI StatCards
  * - 53-week HeatmapCalendar
  * - WeeklyPlannerIndicator
- * - DailyBarChart + Year-view MonthlyAreaChart
+ * - DailyBarChart + Separate Monthly, Yearly & Whole-Time line graphs
  * - Flat Strongest / Needs Attention ranked bars (no red shame states)
  * - Data-driven Insights only
  */
@@ -71,6 +76,9 @@ export default function AnalyticsPage() {
         bestStreak: 0,
         completionRate: 0,
         totalCheckins: 0,
+        monthlyProgress: { pct: 0, done: 0, possible: 0, elapsedDays: 0 },
+        yearlyProgress: { pct: 0, done: 0, possible: 0, elapsedDays: 0 },
+        allTimeProgress: { pct: 0, done: 0, possible: 0, elapsedDays: 0, activeDays: 0 },
         topHabits: [],
         weakHabits: [],
         bestWeekdayIndex: null as number | null,
@@ -79,10 +87,21 @@ export default function AnalyticsPage() {
       };
     }
 
-    const { currentStreak, bestStreak } = computeStreaks(history);
-    const totalCheckins = history.length;
+    const activeHabitIds = new Set(habits.map((h) => h.id));
+    const activeHistory = history.filter((c) => activeHabitIds.has(c.habit_id));
+
+    const { currentStreak, bestStreak } = computeStreaks(activeHistory);
+    const totalCheckins = activeHistory.length;
 
     const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayStr = toDateString(todayStart);
+    const trackingStartDate = getTrackingStartDate(
+      activeHistory,
+      habits,
+      todayStart,
+    );
+
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -101,7 +120,7 @@ export default function AnalyticsPage() {
     const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
     const maxDateStr = `${monthPrefix}-${String(elapsedDays).padStart(2, '0')}`;
 
-    const monthCompletions = completions.filter(
+    const monthCompletions = activeHistory.filter(
       (c) =>
         c.completed_date.startsWith(monthPrefix) &&
         (elapsedDays > 0 ? c.completed_date <= maxDateStr : false),
@@ -111,6 +130,49 @@ export default function AnalyticsPage() {
       totalPossible > 0
         ? Math.min(100, Math.round((monthCompletions.length / totalPossible) * 100))
         : 0;
+
+    // Yearly progress figure for selected year
+    const isFutureYear = year > now.getFullYear();
+    const yearStart = new Date(year, 0, 1);
+    const yearEnd =
+      year < now.getFullYear() ? new Date(year, 11, 31) : todayStart;
+    const yearEndStr = toDateString(yearEnd);
+    const yearPrefix = `${year}-`;
+    const yearCompletions = isFutureYear
+      ? []
+      : activeHistory.filter(
+          (c) =>
+            c.completed_date.startsWith(yearPrefix) &&
+            c.completed_date <= yearEndStr,
+        );
+    const elapsedYearDays =
+      isFutureYear || trackingStartDate > yearEnd
+        ? 0
+        : diffDaysInclusive(
+            trackingStartDate > yearStart ? trackingStartDate : yearStart,
+            yearEnd,
+          );
+    const yearPossible = habits.length * elapsedYearDays;
+    const yearPct =
+      yearPossible > 0
+        ? Math.min(100, Math.round((yearCompletions.length / yearPossible) * 100))
+        : 0;
+
+    // Whole-time progress figure across all tracked history up to today
+    const allTimeCompletions = activeHistory.filter(
+      (c) => c.completed_date <= todayStr,
+    );
+    const effectiveAllStart =
+      trackingStartDate <= todayStart ? trackingStartDate : todayStart;
+    const allTimeDays = diffDaysInclusive(effectiveAllStart, todayStart);
+    const allTimePossible = habits.length * allTimeDays;
+    const allTimePct =
+      allTimePossible > 0
+        ? Math.min(100, Math.round((allTimeCompletions.length / allTimePossible) * 100))
+        : 0;
+    const allTimeActiveDays = new Set(
+      allTimeCompletions.map((c) => c.completed_date),
+    ).size;
 
     // Ranked habit rates for selected month (against elapsed days)
     const denominator = Math.max(1, elapsedDays);
@@ -129,7 +191,7 @@ export default function AnalyticsPage() {
 
     // Best weekday computed directly from real completion history (Mon=0..Sun=6)
     const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
-    for (const c of history) {
+    for (const c of activeHistory) {
       const parts = c.completed_date.split('-').map(Number);
       if (parts.length === 3) {
         const d = new Date(parts[0], parts[1] - 1, parts[2]);
@@ -146,11 +208,30 @@ export default function AnalyticsPage() {
       bestStreak,
       completionRate,
       totalCheckins,
+      monthlyProgress: {
+        pct: completionRate,
+        done: monthCompletions.length,
+        possible: totalPossible,
+        elapsedDays,
+      },
+      yearlyProgress: {
+        pct: yearPct,
+        done: yearCompletions.length,
+        possible: yearPossible,
+        elapsedDays: elapsedYearDays,
+      },
+      allTimeProgress: {
+        pct: allTimePct,
+        done: allTimeCompletions.length,
+        possible: allTimePossible,
+        elapsedDays: allTimeDays,
+        activeDays: allTimeActiveDays,
+      },
       topHabits,
       weakHabits,
       bestWeekdayIndex,
       bestWeekdayCount: maxWeekdayVal,
-      totalHistoryCount: history.length,
+      totalHistoryCount: activeHistory.length,
     };
   }, [mounted, habits, completions, allCompletions, currentMonth]);
 
@@ -273,10 +354,39 @@ export default function AnalyticsPage() {
         <DailyBarChart />
       </HudPanel>
 
-      {/* Execution Trend Area Chart (Monthly / Daily toggle) */}
-      <HudPanel className="p-5 sm:p-6">
-        <MonthlyAreaChart />
-      </HudPanel>
+      {/* Separate Line Graphs: Monthly, Yearly & Whole-Time */}
+      <section aria-label={tr.analytics.progressBreakdownTitle} className="space-y-5">
+        <HudPanel className="p-5 sm:p-6">
+          <MonthlyAreaChart
+            period="monthly"
+            summaryPct={stats.monthlyProgress.pct}
+            summaryDone={stats.monthlyProgress.done}
+            summaryPossible={stats.monthlyProgress.possible}
+            elapsedDays={stats.monthlyProgress.elapsedDays}
+          />
+        </HudPanel>
+
+        <HudPanel className="p-5 sm:p-6">
+          <MonthlyAreaChart
+            period="yearly"
+            summaryPct={stats.yearlyProgress.pct}
+            summaryDone={stats.yearlyProgress.done}
+            summaryPossible={stats.yearlyProgress.possible}
+            elapsedDays={stats.yearlyProgress.elapsedDays}
+          />
+        </HudPanel>
+
+        <HudPanel className="p-5 sm:p-6">
+          <MonthlyAreaChart
+            period="allTime"
+            summaryPct={stats.allTimeProgress.pct}
+            summaryDone={stats.allTimeProgress.done}
+            summaryPossible={stats.allTimeProgress.possible}
+            elapsedDays={stats.allTimeProgress.elapsedDays}
+            activeDays={stats.allTimeProgress.activeDays}
+          />
+        </HudPanel>
+      </section>
 
       {/* Bottom Split: Strongest / Needs Attention + Real-Data Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

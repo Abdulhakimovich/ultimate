@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
@@ -22,6 +23,7 @@ interface AddHabitModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: { name: string; icon: string; color: string; target: number }) => void;
+  onDelete?: (habit: Habit) => void;
   editHabit?: Habit | null;
   initialTarget?: number;
   existingHabits?: Habit[];
@@ -35,6 +37,7 @@ function HabitFormBody({
   language,
   tr,
   onSave,
+  onDelete,
   onClose,
 }: {
   editHabit?: Habit | null;
@@ -42,6 +45,7 @@ function HabitFormBody({
   language: Language;
   tr: ReturnType<typeof t>;
   onSave: (data: { name: string; icon: string; color: string; target: number }) => void;
+  onDelete?: (habit: Habit) => void;
   onClose: () => void;
 }) {
   const [selectedIcon, setSelectedIcon] = useState<string>(
@@ -142,20 +146,38 @@ function HabitFormBody({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--line)]">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            reset();
-            onClose();
-          }}
-        >
-          {tr.ui.cancel}
-        </Button>
-        <Button type="submit" variant="primary" size="sm">
-          {tr.ui.save}
-        </Button>
+      <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-[var(--line)]">
+        <div>
+          {editHabit && onDelete && (
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              leftIcon={<Trash2 size={14} />}
+              onClick={() => {
+                onClose();
+                onDelete(editHabit);
+              }}
+            >
+              {tr.tracker.deleteHabit}
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center gap-2.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              reset();
+              onClose();
+            }}
+          >
+            {tr.ui.cancel}
+          </Button>
+          <Button type="submit" variant="primary" size="sm">
+            {tr.ui.save}
+          </Button>
+        </div>
       </div>
     </form>
   );
@@ -169,6 +191,7 @@ export default function AddHabitModal({
   isOpen,
   onClose,
   onSave,
+  onDelete,
   editHabit,
   initialTarget = 30,
 }: AddHabitModalProps) {
@@ -189,6 +212,7 @@ export default function AddHabitModal({
         language={language}
         tr={tr}
         onSave={onSave}
+        onDelete={onDelete}
         onClose={onClose}
       />
     </Modal>

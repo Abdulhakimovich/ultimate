@@ -13,11 +13,11 @@ interface ThemeState {
   hydrateTheme: (t: Theme, c?: ThemeChoice) => void;
 }
 
-// Always start with 'dark' so SSR and first client render match.
-// ThemeProvider hydrates the real value from localStorage / profile via useEffect.
+// Always start with 'light' so SSR and first client render match.
+// ThemeProvider hydrates the user's saved selection from localStorage via useEffect.
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  theme: 'dark',
-  choice: 'dark',
+  theme: 'light',
+  choice: 'light',
   toggleTheme: () => {
     const next: Theme = get().theme === 'dark' ? 'light' : 'dark';
     get().setTheme(next);

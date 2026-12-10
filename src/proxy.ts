@@ -17,7 +17,7 @@ export async function proxy(request: NextRequest) {
   const safeNext =
     rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/\\')
       ? rawNext
-      : '/tracker';
+      : '/planner';
 
   // Allow auth callback through unconditionally
   if (isAuthCallback) {
@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
     if (!isAuthRoute) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = '/login';
-      if (pathname !== '/' && safeNext !== '/tracker') {
+      if (pathname !== '/' && safeNext !== '/planner') {
         redirectUrl.searchParams.set('next', safeNext);
       }
       return NextResponse.redirect(redirectUrl);
@@ -64,7 +64,7 @@ export async function proxy(request: NextRequest) {
   if (user) {
     if (isAuthRoute) {
       const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = '/tracker';
+      redirectUrl.pathname = '/planner';
       redirectUrl.search = '';
       return NextResponse.redirect(redirectUrl);
     }
@@ -75,7 +75,7 @@ export async function proxy(request: NextRequest) {
   if (!isAuthRoute) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = '/login';
-    if (pathname !== '/' && safeNext !== '/tracker') {
+    if (pathname !== '/' && safeNext !== '/planner') {
       redirectUrl.searchParams.set('next', safeNext);
     }
     return NextResponse.redirect(redirectUrl);

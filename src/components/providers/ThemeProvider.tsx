@@ -5,50 +5,52 @@ import { MotionConfig } from 'framer-motion';
 import { useThemeStore, type Theme } from '@/store/themeStore';
 import { useLanguageStore, hydrateLanguage } from '@/store/languageStore';
 import { useProfileStore } from '@/store/profileStore';
-import { getProfile } from '@/lib/data/profile';
+import { getProfile, updateProfile } from '@/lib/data/profile';
 import { useFeedbackStore } from '@/store/feedbackStore';
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
   const hydrateTheme = useThemeStore((s) => s.hydrateTheme);
 
   useEffect(() => {
-    let resolvedTheme: Theme = 'dark';
-    let choiceMode: 'dark' | 'light' | 'system' = 'dark';
+    let resolvedTheme: Theme = 'light';
+    let choiceMode: 'dark' | 'light' | 'system' = 'light';
     try {
       const saved = localStorage.getItem('ult_theme');
       if (saved === 'dark' || saved === 'light') {
         resolvedTheme = saved;
         choiceMode = saved;
-      } else {
+      } else if (saved === 'system') {
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         resolvedTheme = prefersDark ? 'dark' : 'light';
-        choiceMode = saved === 'system' ? 'system' : resolvedTheme;
+        choiceMode = 'system';
+      } else {
+        resolvedTheme = 'light';
+        choiceMode = 'light';
       }
     } catch {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      resolvedTheme = prefersDark ? 'dark' : 'light';
-      choiceMode = resolvedTheme;
+      resolvedTheme = 'light';
+      choiceMode = 'light';
     }
 
     hydrateTheme(resolvedTheme, choiceMode);
     hydrateLanguage();
 
-    // After mount, check if signed-in profile has saved preferences
+    // After mount, load profile preferences without overriding explicit theme choice
     getProfile()
       .then((profile) => {
         if (!profile) return;
         useProfileStore.getState().setProfile(profile);
-        // Only override local preference with profile theme if user hasn't explicitly set 'system'
         let storedPref: string | null = null;
         try {
           storedPref = localStorage.getItem('ult_theme');
         } catch {}
 
-        if (storedPref !== 'system' && profile.theme && (profile.theme === 'dark' || profile.theme === 'light')) {
-          hydrateTheme(profile.theme);
-          try {
-            localStorage.setItem('ult_theme', profile.theme);
-          } catch {}
+        // If user explicitly chose dark/light on this browser, keep it and sync DB if needed.
+        // If no local choice exists yet, keep light default rather than applying legacy DB 'dark'.
+        if (storedPref === 'dark' || storedPref === 'light') {
+          if (profile.theme !== storedPref) {
+            updateProfile({ theme: storedPref }).catch(() => {});
+          }
         }
         if (profile.language && ['ru', 'en', 'uz'].includes(profile.language)) {
           useLanguageStore.setState({ language: profile.language });
@@ -72,7 +74,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     const handleOsThemeChange = (e: MediaQueryListEvent) => {
       try {
         const pref = localStorage.getItem('ult_theme');
-        if (!pref || pref === 'system') {
+        if (pref === 'system') {
           hydrateTheme(e.matches ? 'dark' : 'light', 'system');
         }
       } catch {}

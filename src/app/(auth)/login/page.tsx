@@ -23,11 +23,11 @@ interface LoginFormData {
 }
 
 function sanitizeNextTarget(raw: string | null): string {
-  if (!raw) return '/tracker';
+  if (!raw) return '/planner';
   if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
     return raw;
   }
-  return '/tracker';
+  return '/planner';
 }
 
 function LoginForm() {
@@ -286,7 +286,7 @@ function LoginForm() {
       <div className="pt-4 border-t border-[var(--line)] text-center text-xs text-[var(--text-2)]">
         <span>{tr.auth.noAccount} </span>
         <Link
-          href={`/register${nextTarget !== '/tracker' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
+          href={`/register${nextTarget !== '/planner' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
           className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
         >
           {tr.auth.registerBtn}

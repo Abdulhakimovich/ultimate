@@ -40,6 +40,25 @@ export async function createHabit(habit: Habit): Promise<void> {
   if (error) throw error;
 }
 
+export async function createHabitsBatch(habits: Habit[]): Promise<void> {
+  if (habits.length === 0) return;
+  const supabase = createClient();
+  const rows = habits.map((habit) => ({
+    id: habit.id,
+    name: habit.name,
+    icon: habit.icon,
+    color: habit.color,
+    archived: habit.archived ?? false,
+    sort_order: habit.sort_order ?? 0,
+  }));
+
+  const { error } = await supabase
+    .from('habits')
+    .upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+
+  if (error) throw error;
+}
+
 export async function updateHabit(id: string, updates: Partial<Habit>): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from('habits').update(updates).eq('id', id);
