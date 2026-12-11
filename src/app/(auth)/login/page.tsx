@@ -15,7 +15,6 @@ import { useMounted } from '@/hooks/useMounted';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
 import Checkbox from '@/components/ui/Checkbox';
-import Skeleton from '@/components/ui/Skeleton';
 
 interface LoginFormData {
   email: string;
@@ -30,11 +29,55 @@ function sanitizeNextTarget(raw: string | null): string {
   return '/planner';
 }
 
-function LoginForm() {
-  const router = useRouter();
+function getNextFromWindow(): string {
+  if (typeof window === 'undefined') return '/planner';
+  return sanitizeNextTarget(new URLSearchParams(window.location.search).get('next'));
+}
+
+function CallbackErrorBanner({
+  authError,
+  callbackErrorMessage,
+}: {
+  authError: string | null;
+  callbackErrorMessage: string;
+}) {
+  const searchParams = useSearchParams();
+  const callbackErrorParam = searchParams.get('error');
+  const displayedError =
+    authError ||
+    (callbackErrorParam === 'auth_callback_failed' ? callbackErrorMessage : null);
+
+  if (!displayedError) return null;
+
+  return (
+    <div
+      className="p-3.5 border border-[var(--danger)] bg-[var(--danger-soft)] flex items-start gap-2.5 text-xs text-[var(--danger)]"
+      role="alert"
+    >
+      <AlertCircle size={16} className="shrink-0 mt-0.5" />
+      <span className="leading-relaxed">{displayedError}</span>
+    </div>
+  );
+}
+
+function RegisterSwitchLink({ prefix, label }: { prefix: string; label: string }) {
   const searchParams = useSearchParams();
   const nextTarget = sanitizeNextTarget(searchParams.get('next'));
-  const callbackErrorParam = searchParams.get('error');
+  return (
+    <>
+      <span>{prefix} </span>
+      <Link
+        href={`/register${nextTarget !== '/planner' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
+        className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
+      >
+        {label}
+      </Link>
+    </>
+  );
+}
+
+function LoginForm() {
+  const router = useRouter();
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -88,7 +131,7 @@ function LoginForm() {
         setAuthError(error.message || 'Authentication error');
         setIsLoading(false);
       } else {
-        router.push(nextTarget);
+        router.push(getNextFromWindow());
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unexpected error';
@@ -102,6 +145,7 @@ function LoginForm() {
     setAuthError(null);
     try {
       const supabase = createClient();
+      const nextTarget = getNextFromWindow();
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -119,14 +163,6 @@ function LoginForm() {
       setIsLoading(false);
     }
   };
-
-  if (!mounted) {
-    return <Skeleton height={340} />;
-  }
-
-  const displayedError =
-    authError ||
-    (callbackErrorParam === 'auth_callback_failed' ? tr.auth.authCallbackError : null);
 
   return (
     <div className="space-y-5">
@@ -158,15 +194,24 @@ function LoginForm() {
       )}
 
       {/* Auth / OAuth callback error */}
-      {displayedError && (
-        <div
-          className="p-3.5 border border-[var(--danger)] bg-[var(--danger-soft)] flex items-start gap-2.5 text-xs text-[var(--danger)]"
-          role="alert"
-        >
-          <AlertCircle size={16} className="shrink-0 mt-0.5" />
-          <span className="leading-relaxed">{displayedError}</span>
-        </div>
-      )}
+      <Suspense
+        fallback={
+          authError ? (
+            <div
+              className="p-3.5 border border-[var(--danger)] bg-[var(--danger-soft)] flex items-start gap-2.5 text-xs text-[var(--danger)]"
+              role="alert"
+            >
+              <AlertCircle size={16} className="shrink-0 mt-0.5" />
+              <span className="leading-relaxed">{authError}</span>
+            </div>
+          ) : null
+        }
+      >
+        <CallbackErrorBanner
+          authError={authError}
+          callbackErrorMessage={tr.auth.authCallbackError}
+        />
+      </Suspense>
 
       {/* Google Ghost Button */}
       <Button
@@ -285,22 +330,26 @@ function LoginForm() {
 
       {/* Switch to Register */}
       <div className="pt-4 border-t border-[var(--line)] text-center text-xs text-[var(--text-2)]">
-        <span>{tr.auth.noAccount} </span>
-        <Link
-          href={`/register${nextTarget !== '/planner' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
-          className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
+        <Suspense
+          fallback={
+            <>
+              <span>{tr.auth.noAccount} </span>
+              <Link
+                href="/register"
+                className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
+              >
+                {tr.auth.registerBtn}
+              </Link>
+            </>
+          }
         >
-          {tr.auth.registerBtn}
-        </Link>
+          <RegisterSwitchLink prefix={tr.auth.noAccount} label={tr.auth.registerBtn} />
+        </Suspense>
       </div>
     </div>
   );
 }
 
 export default function LoginPage() {
-  return (
-    <Suspense fallback={<Skeleton height={340} />}>
-      <LoginForm />
-    </Suspense>
-  );
+  return <LoginForm />;
 }

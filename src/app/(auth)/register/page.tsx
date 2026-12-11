@@ -27,7 +27,6 @@ import { useMounted } from '@/hooks/useMounted';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
 import IconSquare from '@/components/ui/IconSquare';
-import Skeleton from '@/components/ui/Skeleton';
 
 interface RegisterFormData {
   name: string;
@@ -44,10 +43,29 @@ function sanitizeNextTarget(raw: string | null): string {
   return '/planner';
 }
 
-function RegisterForm() {
-  const router = useRouter();
+function getNextFromWindow(): string {
+  if (typeof window === 'undefined') return '/planner';
+  return sanitizeNextTarget(new URLSearchParams(window.location.search).get('next'));
+}
+
+function LoginSwitchLink({ prefix, label }: { prefix: string; label: string }) {
   const searchParams = useSearchParams();
   const nextTarget = sanitizeNextTarget(searchParams.get('next'));
+  return (
+    <>
+      <span>{prefix} </span>
+      <Link
+        href={`/login${nextTarget !== '/planner' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
+        className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
+      >
+        {label}
+      </Link>
+    </>
+  );
+}
+
+function RegisterForm() {
+  const router = useRouter();
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -114,6 +132,7 @@ function RegisterForm() {
 
     try {
       const supabase = createClient();
+      const nextTarget = getNextFromWindow();
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
       const { data: authData, error } = await supabase.auth.signUp({
         email: data.email,
@@ -150,6 +169,7 @@ function RegisterForm() {
     setAuthError(null);
     try {
       const supabase = createClient();
+      const nextTarget = getNextFromWindow();
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -168,11 +188,8 @@ function RegisterForm() {
     }
   };
 
-  if (!mounted) {
-    return <Skeleton height={380} />;
-  }
-
   if (isCheckEmail) {
+    const nextTarget = getNextFromWindow();
     return (
       <div className="space-y-5 text-center py-2">
         <div className="flex justify-center">
@@ -383,22 +400,26 @@ function RegisterForm() {
       </form>
 
       <div className="pt-4 border-t border-[var(--line)] text-center text-xs text-[var(--text-2)]">
-        <span>{tr.auth.hasAccount} </span>
-        <Link
-          href={`/login${nextTarget !== '/planner' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
-          className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
+        <Suspense
+          fallback={
+            <>
+              <span>{tr.auth.hasAccount} </span>
+              <Link
+                href="/login"
+                className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
+              >
+                {tr.auth.loginBtn}
+              </Link>
+            </>
+          }
         >
-          {tr.auth.loginBtn}
-        </Link>
+          <LoginSwitchLink prefix={tr.auth.hasAccount} label={tr.auth.loginBtn} />
+        </Suspense>
       </div>
     </div>
   );
 }
 
 export default function RegisterPage() {
-  return (
-    <Suspense fallback={<Skeleton height={380} />}>
-      <RegisterForm />
-    </Suspense>
-  );
+  return <RegisterForm />;
 }
