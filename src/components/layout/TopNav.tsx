@@ -192,7 +192,7 @@ export default function TopNav() {
                     className={[
                       'min-w-[36px] min-h-[34px] px-2 font-display text-xs font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer',
                       active
-                        ? 'bg-[var(--electric-fill)] text-[#FFFFFF]'
+                        ? 'bg-[var(--electric-fill)] text-[var(--on-electric)]'
                         : 'text-[var(--text-2)] hover:text-[var(--text)]',
                     ].join(' ')}
                   >
@@ -293,7 +293,7 @@ export default function TopNav() {
                 onClick={() => setDropdownOpen((v) => !v)}
                 aria-expanded={dropdownOpen}
                 aria-label={tr.nav.profile}
-                className="inline-flex min-w-[40px] min-h-[40px] sm:min-w-[38px] sm:min-h-[38px] items-center justify-center bg-[var(--electric-fill)] border border-[var(--electric)] text-[#FFFFFF] font-display text-xs font-bold tracking-[0.06em] hover:brightness-110 transition-all cursor-pointer"
+                className="inline-flex min-w-[40px] min-h-[40px] sm:min-w-[38px] sm:min-h-[38px] items-center justify-center bg-[var(--electric-fill)] border border-[var(--electric)] text-[var(--on-electric)] font-display text-xs font-bold tracking-[0.06em] hover:brightness-110 transition-all cursor-pointer"
                 style={{ boxShadow: '0 0 12px var(--glow-soft)' }}
               >
                 {initials}
@@ -302,11 +302,17 @@ export default function TopNav() {
               {dropdownOpen && (
                 <div className="hud-panel absolute right-0 top-full mt-1.5 w-56 bg-[var(--panel)] border border-[var(--line-strong)] z-50 shadow-2xl">
                   <div className="border-b border-[var(--line)] px-3.5 py-2.5">
-                    <p className="truncate font-display text-xs font-bold uppercase tracking-[0.06em] text-[var(--text)]">
+                    <p
+                      className="truncate font-display text-xs font-bold uppercase tracking-[0.06em] text-[var(--text)]"
+                      title={profile?.display_name || tr.nav.profile}
+                    >
                       {profile?.display_name || tr.nav.profile}
                     </p>
                     {userEmail && (
-                      <p className="truncate text-xs text-[var(--muted)] mt-0.5">
+                      <p
+                        className="truncate text-xs text-[var(--muted)] mt-0.5"
+                        title={userEmail}
+                      >
                         {userEmail}
                       </p>
                     )}
@@ -377,7 +383,10 @@ export default function TopNav() {
                 />
               )}
               <Icon size={21} strokeWidth={1.9} />
-              <span className="font-display text-xs font-medium leading-none truncate max-w-full">
+              <span
+                className="font-display text-xs font-medium leading-none truncate max-w-full"
+                title={item.label}
+              >
                 {item.label}
               </span>
             </Link>

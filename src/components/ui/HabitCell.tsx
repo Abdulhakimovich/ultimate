@@ -121,7 +121,7 @@ export default function HabitCell({
         disabled={disabled || isFuture}
         onClick={handleToggle}
         className={[
-          'relative z-10 w-[22px] h-[22px] rounded-none flex items-center justify-center transition-all duration-150 touch-manipulation select-none',
+          'print-keep relative z-10 w-[22px] h-[22px] rounded-none flex items-center justify-center transition-all duration-150 touch-manipulation select-none',
           'before:content-[""] before:absolute before:-inset-[11px] before:min-w-[44px] before:min-h-[44px]',
           isFuture
             ? 'cursor-default opacity-65'

@@ -29,7 +29,7 @@ export default function IconSquare({
   className = '',
 }: IconSquareProps) {
   const baseClass = active
-    ? 'bg-[var(--electric-fill)] border border-[var(--electric)] text-[#FFFFFF]'
+    ? 'bg-[var(--electric-fill)] border border-[var(--electric)] text-[var(--on-electric)]'
     : 'bg-[var(--glow-soft)] border border-[var(--line-strong)] text-[var(--electric-text)]';
 
   const node = (

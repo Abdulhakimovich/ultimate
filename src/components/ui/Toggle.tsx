@@ -47,7 +47,7 @@ export default function Toggle({
         aria-hidden="true"
         className="inline-block h-[18px] w-[18px] rounded-none transition-transform duration-150"
         style={{
-          background: checked ? '#FFFFFF' : 'var(--muted)',
+          background: checked ? 'var(--on-electric)' : 'var(--muted)',
           transform: checked ? 'translateX(25px)' : 'translateX(3px)',
         }}
       />

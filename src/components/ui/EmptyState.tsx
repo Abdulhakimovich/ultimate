@@ -54,7 +54,7 @@ export default function EmptyState({
             {actionHref ? (
               <Link
                 href={actionHref}
-                className="clip-chamfer-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-[var(--electric-fill)] text-[#FFFFFF] font-display text-xs font-bold uppercase tracking-[0.08em] hover:brightness-110 transition-all"
+                className="clip-chamfer-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-[var(--electric-fill)] text-[var(--on-electric)] font-display text-xs font-bold uppercase tracking-[0.08em] hover:brightness-110 transition-all"
                 style={{ filter: 'drop-shadow(0 0 12px var(--glow-soft))' }}
               >
                 <span>{actionLabel}</span>

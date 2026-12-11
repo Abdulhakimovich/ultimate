@@ -59,7 +59,7 @@ export default function Segmented<T extends string>({
               btnHeight,
               fullWidth ? 'flex-1' : '',
               isActive
-                ? 'bg-[var(--electric-fill)] text-[#FFFFFF] shadow-[0_0_12px_var(--glow-soft)]'
+                ? 'bg-[var(--electric-fill)] text-[var(--on-electric)] shadow-[0_0_12px_var(--glow-soft)]'
                 : 'text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--panel)]/60',
             ]
               .filter(Boolean)

@@ -423,7 +423,10 @@ export default function AnalyticsPage() {
                         size={15}
                         className="shrink-0 text-[var(--electric-text)]"
                       />
-                      <span className="text-sm font-medium text-[var(--text)] truncate">
+                      <span
+                        className="text-sm font-medium text-[var(--text)] truncate"
+                        title={name}
+                      >
                         {name}
                       </span>
                     </div>
@@ -467,7 +470,10 @@ export default function AnalyticsPage() {
                             size={14}
                             className="shrink-0 text-[var(--text-2)]"
                           />
-                          <span className="text-sm text-[var(--text-2)] truncate">
+                          <span
+                            className="text-sm text-[var(--text-2)] truncate"
+                            title={name}
+                          >
                             {name}
                           </span>
                         </div>

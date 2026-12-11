@@ -32,7 +32,7 @@ export default function Checkbox({
       disabled={disabled}
       onClick={onChange}
       className={[
-        'relative flex-shrink-0 rounded-none transition-all duration-150 cursor-pointer flex items-center justify-center touch-manipulation',
+        'print-keep relative flex-shrink-0 rounded-none transition-all duration-150 cursor-pointer flex items-center justify-center touch-manipulation',
         'before:content-[""] before:absolute before:-inset-2 before:min-w-[40px] before:min-h-[40px] before:pointer-events-auto',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         checked ? 'animate-cell-pop' : '',
@@ -58,7 +58,7 @@ export default function Checkbox({
         >
           <path
             d="M1.5 4.5L4.5 7.5L10.5 1.5"
-            stroke="#FFFFFF"
+            stroke="var(--on-electric)"
             strokeWidth="2.2"
             strokeLinecap="square"
             strokeLinejoin="miter"

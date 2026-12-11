@@ -92,6 +92,8 @@
   --ring-complete:       var(--electric-text);
   --ring-tip:            var(--electric);
   --sticky-shadow:       rgba(7, 17, 42, 0.08);
+  --backdrop:            rgba(7, 17, 42, 0.42);
+  --modal-shadow:        0 24px 64px rgba(10, 30, 80, 0.18);
   --weekend:             #B45309;
   --danger:              #C81E2E;
   --danger-soft:         rgba(200, 30, 46, 0.08);
@@ -179,6 +181,8 @@
   --ring-complete:       var(--core);
   --ring-tip:            var(--core);
   --sticky-shadow:       rgba(0, 0, 0, 0.34);
+  --backdrop:            rgba(1, 2, 8, 0.78);
+  --modal-shadow:        0 24px 64px rgba(0, 0, 0, 0.55);
   --weekend:             #FFB454;
   --danger:              #FF6B7A;
   --danger-soft:         rgba(255, 107, 122, 0.12);
@@ -545,6 +549,30 @@ code, pre, kbd, samp {
     margin: 8mm 6mm;
   }
 
+  html,
+  [data-theme="light"],
+  [data-theme="dark"] {
+    --bg: #ffffff !important;
+    --panel: #ffffff !important;
+    --raised: #f3f6fd !important;
+    --line: #d6dff1 !important;
+    --line-strong: #9db5e6 !important;
+    --text: #07112A !important;
+    --text-2: #3D4F78 !important;
+    --muted: #586A93 !important;
+    --electric: #0C79F0 !important;
+    --electric-fill: #0A5CFF !important;
+    --electric-text: #0A52E0 !important;
+    --glow: transparent !important;
+    --glow-soft: transparent !important;
+    --off: #f3f6fd !important;
+    --ring-off: #d6dff1 !important;
+    --ring-complete: #0A52E0 !important;
+    --ring-tip: #0C79F0 !important;
+    --sticky-shadow: transparent !important;
+    --on-electric: #FFFFFF !important;
+  }
+
   html, body {
     background: #ffffff !important;
     background-image: none !important;
@@ -554,10 +582,16 @@ code, pre, kbd, samp {
     print-color-adjust: exact !important;
   }
 
+  *, *::before, *::after {
+    box-shadow: none !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+
   .no-print,
   header,
   nav,
-  button,
+  button:not(.print-keep),
   .touch-target,
   .print-hide {
     display: none !important;
@@ -574,6 +608,21 @@ code, pre, kbd, samp {
     box-shadow: none !important;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .print-table-scroll {
+    overflow: visible !important;
+  }
+
+  .print-table-scroll table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 10px !important;
+  }
+
+  .print-table-scroll th,
+  .print-table-scroll td {
+    position: static !important;
   }
 
   .planner-print-grid {

@@ -357,7 +357,10 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
                   <span className="text-[var(--electric-text)] flex items-center shrink-0">
                     <HabitIcon icon={h.icon} size={15} />
                   </span>
-                  <span className="text-xs sm:text-sm font-medium text-[var(--text)] truncate max-w-[160px]">
+                  <span
+                    className="text-xs sm:text-sm font-medium text-[var(--text)] truncate max-w-[160px]"
+                    title={displayName}
+                  >
                     {displayName}
                   </span>
                   <span className="w-4 h-4 border border-[var(--line-strong)] group-hover:border-[var(--electric)] group-hover:bg-[var(--electric-fill)] flex items-center justify-center transition-colors">

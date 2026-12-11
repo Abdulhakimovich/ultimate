@@ -302,7 +302,10 @@ export default function TodayView({
                         <IconSquare size="sm">
                           <HabitIcon icon={habit.icon} size={15} />
                         </IconSquare>
-                        <span className="truncate text-sm font-medium text-[var(--text)]">
+                        <span
+                          className="truncate text-sm font-medium text-[var(--text)]"
+                          title={displayName}
+                        >
                           {displayName}
                         </span>
                       </div>

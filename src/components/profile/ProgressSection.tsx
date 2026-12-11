@@ -87,7 +87,10 @@ export default function ProgressSection({ stats, loading }: Props) {
                 className="p-4 border border-[var(--line)] bg-[var(--raised)] flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <span className="block font-display text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)] truncate">
+                  <span
+                    className="block font-display text-xs font-semibold uppercase tracking-[0.1em] text-[var(--muted)] truncate"
+                    title={fig.label}
+                  >
                     {fig.label}
                   </span>
                   <div className="mt-2 flex items-baseline gap-1.5">

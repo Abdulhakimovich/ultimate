@@ -21,6 +21,7 @@ import { t } from '@/lib/i18n';
 import {
   toDateString,
   isToday,
+  formatDotDate,
   startOfMonth,
   endOfMonth,
   eachDayOfInterval,
@@ -360,8 +361,25 @@ export default function UltimateMonthlyTracker() {
         </div>
       )}
 
+      {/* Print Sheet Header */}
+      <div className="print-show pb-3 mb-2 border-b border-[var(--line-strong)]">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold font-display text-[var(--text)]">
+              {tr.tracker.title} — {monthLabel}
+            </h1>
+            <p className="text-xs text-[var(--text-2)] mt-0.5">
+              {tr.appTagline}
+            </p>
+          </div>
+          <div className="text-right text-xs text-[var(--muted)] tabular-nums">
+            {formatDotDate(new Date())}
+          </div>
+        </div>
+      </div>
+
       {/* Monthly Habits Matrix & Integrated Execution Trend */}
-      <div className={mobileView === 'today' ? 'hidden md:block' : 'block'}>
+      <div className={mobileView === 'today' ? 'hidden md:block print:block' : 'block'}>
         <HudPanel className="overflow-hidden">
           {/* Header Bar */}
           <div className="flex items-center justify-between gap-4 flex-wrap p-5 sm:p-6 border-b border-[var(--line)] bg-[var(--panel)]">
@@ -373,7 +391,7 @@ export default function UltimateMonthlyTracker() {
             </div>
 
             {/* Month Navigator */}
-            <div className="flex items-center gap-2">
+            <div className="no-print flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigateMonth('prev')}
@@ -426,7 +444,7 @@ export default function UltimateMonthlyTracker() {
           ) : (
             <>
               {/* Scrollable Table */}
-              <div className="overflow-x-auto relative">
+              <div className="overflow-x-auto print-table-scroll relative">
                 <table
                   className="w-full border-collapse text-left"
                   style={{ minWidth: '1120px' }}

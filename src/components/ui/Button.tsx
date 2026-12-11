@@ -42,7 +42,7 @@ export default function Button({
 
   const variantClasses = {
     primary: [
-      'bg-[var(--electric-fill)] text-[#FFFFFF] font-display font-bold uppercase tracking-[0.08em]',
+      'bg-[var(--electric-fill)] text-[var(--on-electric)] font-display font-bold uppercase tracking-[0.08em]',
       'hover:brightness-110 active:scale-[0.98]',
       useChamfer ? 'clip-chamfer-btn' : 'border border-[var(--electric)]',
     ].join(' '),
@@ -54,7 +54,7 @@ export default function Button({
     danger: [
       'bg-[var(--danger-soft)] border border-[var(--danger)] text-[var(--danger)]',
       'font-display font-bold uppercase tracking-[0.06em]',
-      'hover:bg-[var(--danger)] hover:text-[#FFFFFF] active:scale-[0.98]',
+      'hover:bg-[var(--danger)] hover:text-[var(--on-electric)] active:scale-[0.98]',
     ].join(' '),
   }[resolvedVariant];
 

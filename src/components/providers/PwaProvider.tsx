@@ -76,7 +76,7 @@ export default function PwaProvider({
         <aside
           role="status"
           aria-live="polite"
-          className="hud-panel fixed bottom-24 md:bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text)] shadow-xl no-print"
+          className="hud-panel fixed bottom-[calc(88px+env(safe-area-inset-bottom,0px))] md:bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text)] shadow-xl no-print"
         >
           <WifiOff size={15} className="text-[var(--weekend)] shrink-0" />
           <span className="text-xs font-semibold whitespace-nowrap">
@@ -89,7 +89,7 @@ export default function PwaProvider({
         <aside
           role="status"
           aria-live="polite"
-          className="hud-panel fixed bottom-24 md:bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 border border-[var(--electric)] bg-[var(--panel)] text-[var(--text)] shadow-xl no-print"
+          className="hud-panel fixed bottom-[calc(88px+env(safe-area-inset-bottom,0px))] md:bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2.5 border border-[var(--electric)] bg-[var(--panel)] text-[var(--text)] shadow-xl no-print"
         >
           <CheckCircle2
             size={15}

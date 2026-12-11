@@ -30,7 +30,7 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen flex flex-col relative overflow-x-hidden">
       <TopNav />
-      <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 md:px-10 pt-5 pb-24 md:py-6 relative z-10">
+      <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 md:px-10 pt-5 pb-[calc(96px+env(safe-area-inset-bottom,0px))] md:py-6 relative z-10">
         <PageTransition>{children}</PageTransition>
       </main>
       <LegacyImportModal />

@@ -111,7 +111,7 @@ export default function Modal({
           <motion.div
             key="modal-backdrop"
             className="absolute inset-0 backdrop-blur-sm"
-            style={{ background: 'rgba(1, 2, 8, 0.78)' }}
+            style={{ background: 'var(--backdrop)' }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -130,7 +130,7 @@ export default function Modal({
             style={{
               background: 'var(--panel)',
               border: '1px solid var(--line-strong)',
-              boxShadow: '0 24px 64px rgba(0, 0, 0, 0.55), 0 0 24px var(--glow-soft)',
+              boxShadow: 'var(--modal-shadow), 0 0 24px var(--glow-soft)',
             }}
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}

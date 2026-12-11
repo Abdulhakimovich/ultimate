@@ -190,17 +190,17 @@ export default function WeeklyPlannerView() {
       </HudPanel>
 
       {/* Print Sheet Header */}
-      <div className="print-show pb-3 mb-2 border-b border-gray-300">
+      <div className="print-show pb-3 mb-2 border-b border-[var(--line-strong)]">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold font-display text-gray-900">
+            <h1 className="text-xl font-bold font-display text-[var(--text)]">
               {tr.planner.weeklyReviewTitle}
             </h1>
-            <p className="text-xs text-gray-600 mt-0.5">
+            <p className="text-xs text-[var(--text-2)] mt-0.5">
               {tr.planner.offlineJournalPrompt} • {weekRangeLabel}
             </p>
           </div>
-          <div className="text-right text-xs text-gray-500 tabular-nums">
+          <div className="text-right text-xs text-[var(--muted)] tabular-nums">
             {formatDotDate(new Date())}
           </div>
         </div>

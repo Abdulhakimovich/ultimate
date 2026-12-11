@@ -12,7 +12,7 @@ const VARIANT_CLASSES: Record<NonNullable<TagProps['variant']>, string> = {
   electric:
     'border border-[var(--line-strong)] bg-[var(--glow-soft)] text-[var(--electric-text)]',
   solid:
-    'border border-[var(--electric-fill)] bg-[var(--electric-fill)] text-[#FFFFFF]',
+    'border border-[var(--electric-fill)] bg-[var(--electric-fill)] text-[var(--on-electric)]',
   muted:
     'border border-[var(--line)] bg-[var(--raised)] text-[var(--text-2)]',
   weekend:

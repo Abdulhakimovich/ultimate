@@ -8,7 +8,7 @@ export interface ToastItem {
   variant: ToastVariant;
   /** Optional undo action */
   onUndo?: () => void;
-  /** Duration in ms before auto-dismiss (default 3000) */
+  /** Duration in ms before auto-dismiss (default 4000) */
   duration?: number;
 }
 

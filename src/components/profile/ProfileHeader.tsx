@@ -90,7 +90,10 @@ export default function ProfileHeader({
 
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap">
-            <h1 className="font-display font-bold text-2xl tracking-[-0.02em] text-[var(--text)] truncate">
+            <h1
+              className="font-display font-bold text-2xl tracking-[-0.02em] text-[var(--text)] truncate"
+              title={profile.display_name || email?.split('@')[0] || tr.profile.title}
+            >
               {profile.display_name || email?.split('@')[0] || tr.profile.title}
             </h1>
             <div className="flex justify-center sm:justify-start">
@@ -102,7 +105,7 @@ export default function ProfileHeader({
             {email && (
               <span className="inline-flex items-center gap-1.5 min-w-0">
                 <Mail size={13} className="shrink-0 text-[var(--electric-text)]" />
-                <span className="truncate">{email}</span>
+                <span className="truncate" title={email}>{email}</span>
               </span>
             )}
             {formattedDate && (

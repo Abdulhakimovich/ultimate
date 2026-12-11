@@ -33,7 +33,7 @@ function ToastCard({ toast, tr }: { toast: ToastItem; tr: ReturnType<typeof t> }
   useEffect(() => {
     const timer = setTimeout(() => {
       dismissToast(toast.id);
-    }, toast.duration ?? 3200);
+    }, toast.duration ?? 4000);
 
     return () => clearTimeout(timer);
   }, [toast.id, toast.duration, dismissToast]);
@@ -54,9 +54,9 @@ function ToastCard({ toast, tr }: { toast: ToastItem; tr: ReturnType<typeof t> }
       style={{
         borderLeftWidth: '3px',
         borderLeftColor: style.accentColor,
-        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.35), 0 0 18px var(--glow-soft)',
+        boxShadow: 'var(--modal-shadow), 0 0 18px var(--glow-soft)',
       }}
-      role="alert"
+      role="status"
       aria-live="polite"
     >
       {style.icon}
@@ -96,7 +96,7 @@ export default function ToastContainer() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-24 md:bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col-reverse gap-2 sm:w-full sm:max-w-sm"
+      className="pointer-events-none fixed bottom-[calc(88px+env(safe-area-inset-bottom,0px))] md:bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:right-5 sm:translate-x-0 z-50 flex flex-col-reverse gap-2 w-[calc(100%-2rem)] max-w-sm"
       aria-label={tr.ui.notifications}
     >
       <AnimatePresence mode="popLayout">
