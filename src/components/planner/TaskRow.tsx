@@ -118,7 +118,7 @@ export default function TaskRow({
       <button
         type="button"
         onClick={onDelete}
-        className="shrink-0 p-1 text-[var(--muted)] sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:text-[var(--danger)] transition-all cursor-pointer"
+        className="shrink-0 p-1 text-[var(--muted)] sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 hover:text-[var(--danger)] transition-all cursor-pointer"
         aria-label={tr.ui.delete}
       >
         <Trash2 size={13} />

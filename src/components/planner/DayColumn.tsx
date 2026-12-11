@@ -83,7 +83,9 @@ export default function DayColumn({ date, dayIndex }: DayColumnProps) {
             : isWeekend
               ? 'var(--raised)'
               : 'var(--panel)',
+          borderTop: today ? '2px solid var(--electric)' : undefined,
           borderColor: today ? 'var(--electric)' : 'var(--line)',
+          boxShadow: today ? '0 2px 12px var(--glow-soft)' : undefined,
         }}
       >
         <div className="flex items-center justify-between gap-2">

@@ -6,17 +6,23 @@ import {
   ChevronRight,
   Calendar as CalendarIcon,
   Printer,
+  Info,
+  X,
 } from 'lucide-react';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
+import { useMounted } from '@/hooks/useMounted';
 import { t } from '@/lib/i18n';
 import { toDateString, isToday, formatDotDate } from '@/lib/utils/dates';
 import HudPanel from '@/components/ui/HudPanel';
 import Button from '@/components/ui/Button';
+import IconSquare from '@/components/ui/IconSquare';
 import Skeleton from '@/components/ui/Skeleton';
 import WeeklySummaryHeader from './WeeklySummaryHeader';
 import DayColumn from './DayColumn';
+
+const STARTER_HINT_STORAGE_KEY = 'ult_planner_starter_hint_dismissed';
 
 /**
  * Weekly Planner container:
@@ -31,13 +37,35 @@ export default function WeeklyPlannerView() {
   const navigateWeek = usePlannerStore((s) => s.navigateWeek);
   const isLoading = usePlannerStore((s) => s.isLoading);
 
+  const habits = useHabitsStore((s) => s.habits);
   const loadHabits = useHabitsStore((s) => s.loadHabits);
   const loadCompletions = useHabitsStore((s) => s.loadCompletions);
 
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
 
+  const mounted = useMounted();
   const [selectedMobileIdx, setSelectedMobileIdx] = useState<number | null>(null);
+  const [hintDismissed, setHintDismissed] = useState(false);
+
+  const showStarterHint =
+    mounted &&
+    !hintDismissed &&
+    habits.length > 0 &&
+    (() => {
+      try {
+        return localStorage.getItem(STARTER_HINT_STORAGE_KEY) !== '1';
+      } catch {
+        return false;
+      }
+    })();
+
+  const dismissStarterHint = () => {
+    setHintDismissed(true);
+    try {
+      localStorage.setItem(STARTER_HINT_STORAGE_KEY, '1');
+    } catch {}
+  };
 
   useEffect(() => {
     loadHabits();
@@ -86,47 +114,79 @@ export default function WeeklyPlannerView() {
 
   return (
     <div className="space-y-5 pb-8">
-      {/* Week Navigation Bar */}
-      <HudPanel className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 flex-wrap no-print">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => handleNavigate('prev')}
-          leftIcon={<ChevronLeft size={15} />}
-          aria-label={tr.ui.prev}
-        >
-          <span className="hidden sm:inline">{tr.ui.prev}</span>
-        </Button>
+      {/* Page Header: Title, Week Navigator (44px touch square buttons) & Print/PDF */}
+      <HudPanel className="px-4 sm:px-6 py-4 space-y-3 no-print">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3 min-w-0">
+            <IconSquare size="md" active>
+              <CalendarIcon size={17} />
+            </IconSquare>
+            <div className="min-w-0">
+              <h1 className="font-display text-lg sm:text-xl font-bold tracking-[-0.015em] text-[var(--text)]">
+                {tr.planner.title}
+              </h1>
+              <p className="font-display text-xs font-semibold uppercase tracking-[0.1em] tabular-nums text-[var(--text-2)] mt-0.5">
+                {weekRangeLabel}
+              </p>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <CalendarIcon size={15} className="text-[var(--electric-text)]" />
-          <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.1em] tabular-nums text-[var(--text)]">
-            {weekRangeLabel}
-          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleNavigate('prev')}
+                aria-label={tr.ui.prev}
+                title={tr.ui.prev}
+                className="inline-flex w-11 h-11 min-w-[44px] min-h-[44px] md:w-10 md:h-10 md:min-w-[40px] md:min-h-[40px] items-center justify-center border border-[var(--line-strong)] bg-[var(--raised)] text-[var(--text)] hover:border-[var(--electric)] hover:bg-[var(--glow-soft)] transition-colors cursor-pointer"
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigate('next')}
+                aria-label={tr.ui.next}
+                title={tr.ui.next}
+                className="inline-flex w-11 h-11 min-w-[44px] min-h-[44px] md:w-10 md:h-10 md:min-w-[40px] md:min-h-[40px] items-center justify-center border border-[var(--line-strong)] bg-[var(--raised)] text-[var(--text)] hover:border-[var(--electric)] hover:bg-[var(--glow-soft)] transition-colors cursor-pointer"
+              >
+                <ChevronRight size={17} />
+              </button>
+            </div>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => window.print()}
+              leftIcon={<Printer size={15} />}
+              title={tr.planner.printWeeklyReview}
+              aria-label={tr.planner.printWeeklyReview}
+            >
+              <span>{tr.planner.printWeeklyReview}</span>
+            </Button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => window.print()}
-            leftIcon={<Printer size={15} />}
-            title={tr.planner.printWeeklyReview}
-            aria-label={tr.planner.printWeeklyReview}
+        {/* One-line dismissible starter habits hint shown once */}
+        {showStarterHint && habits.length > 0 && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-2.5 border border-[var(--line-strong)] bg-[var(--glow-soft)] px-3 py-2 text-xs text-[var(--text)]"
           >
-            <span className="hidden md:inline">{tr.planner.printWeeklyReview}</span>
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleNavigate('next')}
-            rightIcon={<ChevronRight size={15} />}
-            aria-label={tr.ui.next}
-          >
-            <span className="hidden sm:inline">{tr.ui.next}</span>
-          </Button>
-        </div>
+            <span className="flex items-center gap-2 min-w-0">
+              <Info size={14} className="shrink-0 text-[var(--electric-text)]" />
+              <span className="truncate sm:whitespace-normal">{tr.planner.starterHint}</span>
+            </span>
+            <button
+              type="button"
+              onClick={dismissStarterHint}
+              aria-label={tr.planner.dismissHint}
+              title={tr.planner.dismissHint}
+              className="inline-flex w-8 h-8 min-w-[32px] min-h-[32px] shrink-0 items-center justify-center text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--panel)] transition-colors cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
       </HudPanel>
 
       {/* Print Sheet Header */}
@@ -164,7 +224,7 @@ export default function WeeklyPlannerView() {
                 className={[
                   'min-h-[48px] flex flex-col items-center justify-center rounded-none border transition-colors cursor-pointer',
                   isSelected
-                    ? 'bg-[var(--electric-fill)] border-[var(--electric)] text-[#FFFFFF] shadow-[0_0_12px_var(--glow-soft)]'
+                    ? 'bg-[var(--electric-fill)] border-[var(--electric)] text-[var(--on-electric)] shadow-[0_0_12px_var(--glow-soft)]'
                     : today
                       ? 'bg-[var(--glow-soft)] border-[var(--electric)] text-[var(--electric-text)]'
                       : 'bg-[var(--panel)] border-[var(--line)] text-[var(--text-2)]',
