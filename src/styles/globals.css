@@ -97,6 +97,17 @@
   --danger-soft:         rgba(200, 30, 46, 0.08);
   --focus-ring:          var(--electric-text);
 
+  /* Brand logo tokens (light: navy "imate", electric blue "ULT") */
+  --on-electric:         #FFFFFF;
+  --logo-ult:            var(--electric-fill);
+  --logo-ult-edge:       var(--electric-deep);
+  --logo-imate:          var(--text);
+  --logo-swoosh-a:       var(--electric-deep);
+  --logo-swoosh-b:       var(--electric);
+  --logo-swoosh-tip:     var(--electric-fill);
+  --logo-mark-bg:        #070C1B;
+  --logo-glow:           none;
+
   /* Heatmap intensity scale (high visual separation in light mode) */
   --heatmap-1:           #D5E4FF;
   --heatmap-2:           #8DB7FF;
@@ -172,6 +183,17 @@
   --danger:              #FF6B7A;
   --danger-soft:         rgba(255, 107, 122, 0.12);
   --focus-ring:          var(--core);
+
+  /* Brand logo tokens (dark: crisp white "imate", glowing electric "ULT") */
+  --on-electric:         #FFFFFF;
+  --logo-ult:            var(--electric-fill);
+  --logo-ult-edge:       var(--electric);
+  --logo-imate:          #FFFFFF;
+  --logo-swoosh-a:       var(--electric-deep);
+  --logo-swoosh-b:       var(--electric);
+  --logo-swoosh-tip:     var(--core);
+  --logo-mark-bg:        #070C1B;
+  --logo-glow:           drop-shadow(0 0 10px var(--glow));
 
   /* Heatmap intensity scale */
   --heatmap-1:           rgba(10, 92, 255, 0.28);

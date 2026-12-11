@@ -138,7 +138,7 @@ export default function TopNav() {
               aria-label={tr.appName}
             >
               <Logo size="sm" className="hidden sm:inline-flex" />
-              <Logo size="xs" className="sm:hidden" />
+              <Logo variant="mark" size="sm" className="sm:hidden" />
             </Link>
 
             <nav

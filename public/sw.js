@@ -1,5 +1,5 @@
 // Ultimate Habit Tracker - Service Worker
-const CACHE_NAME = 'ultimate-static-v7';
+const CACHE_NAME = 'ultimate-static-v8';
 
 // ONLY precache static assets. NEVER precache authenticated routes or dynamic pages.
 const STATIC_PRECACHE = [
