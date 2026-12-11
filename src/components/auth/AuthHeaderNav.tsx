@@ -8,14 +8,13 @@ import { useThemeStore } from '@/store/themeStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { usePlannerStore } from '@/store/plannerStore';
 import { createClient } from '@/lib/supabase/client';
-import { LANGUAGE_OPTIONS, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { useMounted } from '@/hooks/useMounted';
-import Segmented from '@/components/ui/Segmented';
 
 /**
  * Top bar on Auth pages:
- * grouped RU/EN/UZ language switcher + theme toggle top-right,
- * and sign-out trigger top-left when an existing session is detected.
+ * theme toggle top-right, and sign-out trigger top-left when an existing session is detected.
+ * Language selector renders directly beneath the centered auth card in AuthLayout.
  */
 export default function AuthHeaderNav() {
   const router = useRouter();
@@ -23,7 +22,6 @@ export default function AuthHeaderNav() {
   const [hasSession, setHasSession] = useState(false);
 
   const language = useLanguageStore((s) => s.language);
-  const setLanguage = useLanguageStore((s) => s.setLanguage);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
@@ -80,17 +78,6 @@ export default function AuthHeaderNav() {
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <Segmented
-          size="sm"
-          ariaLabel={tr.ui.language}
-          value={displayLang}
-          onChange={(lang) => setLanguage(lang)}
-          options={LANGUAGE_OPTIONS.map((opt) => ({
-            value: opt.code,
-            label: opt.label,
-          }))}
-        />
-
         <button
           type="button"
           onClick={toggleTheme}

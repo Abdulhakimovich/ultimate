@@ -236,6 +236,8 @@ export const translations = {
       quote: '«Дисциплина — это мост между вашими целями и вашими достижениями.»',
       authCallbackError: 'Не удалось завершить вход через внешний сервис. Попробуйте снова или войдите по email.',
       passwordRequired: 'Введите пароль',
+      showPassword: 'Показать пароль',
+      hidePassword: 'Скрыть пароль',
       systemTag: 'ATOMIC HABITS',
     },
     ui: {
@@ -565,6 +567,8 @@ export const translations = {
       quote: '"Discipline is the bridge between goals and accomplishment."',
       authCallbackError: 'Could not complete sign-in. Please try again or use email and password.',
       passwordRequired: 'Password is required',
+      showPassword: 'Show password',
+      hidePassword: 'Hide password',
       systemTag: 'ATOMIC HABITS',
     },
     ui: {
@@ -894,6 +898,8 @@ export const translations = {
       quote: '"Intizom — bu maqsadlar va erishilgan natijalar o‘rtasidagi ko‘prikdir."',
       authCallbackError: 'Tashqi xizmat orqali kirish yakunlanmadi. Qayta urinib ko‘ring yoki email bilan kiring.',
       passwordRequired: 'Parolni kiriting',
+      showPassword: 'Parolni ko‘rsatish',
+      hidePassword: 'Parolni yashirish',
       systemTag: 'ATOM ODATLARI',
     },
     ui: {

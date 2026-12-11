@@ -331,7 +331,8 @@ function RegisterForm() {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? tr.auth.hidePassword : tr.auth.showPassword}
+                aria-pressed={showPassword}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -351,7 +352,8 @@ function RegisterForm() {
                 type="button"
                 onClick={() => setShowConfirmPassword((prev) => !prev)}
                 className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                aria-label={showConfirmPassword ? tr.auth.hidePassword : tr.auth.showPassword}
+                aria-pressed={showConfirmPassword}
               >
                 {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>

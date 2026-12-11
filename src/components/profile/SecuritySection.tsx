@@ -112,7 +112,8 @@ export default function SecuritySection({ user }: Props) {
               type="button"
               onClick={() => setShowPassword((p) => !p)}
               className="inline-flex min-w-[40px] min-h-[40px] items-center justify-center text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-label={showPassword ? tr.auth.hidePassword : tr.auth.showPassword}
+              aria-pressed={showPassword}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>

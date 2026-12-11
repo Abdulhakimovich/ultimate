@@ -6,10 +6,11 @@ import AuthHeaderNav from '@/components/auth/AuthHeaderNav';
 import HudPanel from '@/components/ui/HudPanel';
 import IconSquare from '@/components/ui/IconSquare';
 import Logo from '@/components/ui/Logo';
+import Segmented from '@/components/ui/Segmented';
 import Tag from '@/components/ui/Tag';
 import { useLanguageStore } from '@/store/languageStore';
 import { useMounted } from '@/hooks/useMounted';
-import { t } from '@/lib/i18n';
+import { t, LANGUAGE_OPTIONS } from '@/lib/i18n';
 
 /**
  * Auth shell:
@@ -23,6 +24,7 @@ export default function AuthLayout({
 }) {
   const mounted = useMounted();
   const language = useLanguageStore((s) => s.language);
+  const setLanguage = useLanguageStore((s) => s.setLanguage);
 
   const displayLanguage = mounted ? language : 'ru';
   const tr = t(displayLanguage);
@@ -97,8 +99,8 @@ export default function AuthLayout({
             </blockquote>
           </section>
 
-          {/* Primary Chamfered Auth Card */}
-          <div className="w-full max-w-[440px] mx-auto">
+          {/* Primary Chamfered Auth Card + Language Switch Beneath */}
+          <div className="w-full max-w-[440px] mx-auto space-y-4">
             <HudPanel chamfer="hero" glow innerClassName="p-6 sm:p-8 space-y-6">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-5">
                 <Link
@@ -106,8 +108,8 @@ export default function AuthLayout({
                   className="inline-flex items-center focus-visible:outline-2 shrink-0"
                   aria-label={tr.appName}
                 >
-                  <Logo size="md" className="hidden sm:inline-flex" priority />
-                  <Logo size="xs" className="sm:hidden" priority />
+                  <Logo size="md" className="hidden sm:inline-flex" />
+                  <Logo size="xs" className="sm:hidden" />
                 </Link>
 
                 <Tag variant="electric" className="shrink-0">
@@ -117,6 +119,19 @@ export default function AuthLayout({
 
               {children}
             </HudPanel>
+
+            <div className="flex justify-center">
+              <Segmented
+                size="sm"
+                ariaLabel={tr.ui.language}
+                value={displayLanguage}
+                onChange={(lang) => setLanguage(lang)}
+                options={LANGUAGE_OPTIONS.map((opt) => ({
+                  value: opt.code,
+                  label: opt.label,
+                }))}
+              />
+            </div>
           </div>
         </div>
       </main>

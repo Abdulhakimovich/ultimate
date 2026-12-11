@@ -80,9 +80,9 @@ export default function ProfileHeader({
   return (
     <HudPanel chamfer="hero" glow innerClassName="p-6 sm:p-7 space-y-5">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-        {/* Sharp #0A5CFF Avatar Square */}
+        {/* Sharp Electric Avatar Square */}
         <div
-          className="w-[72px] h-[72px] shrink-0 flex items-center justify-center rounded-none bg-[var(--electric-fill)] border border-[var(--electric)] font-display font-bold text-2xl tracking-[0.06em] text-[#FFFFFF]"
+          className="w-[72px] h-[72px] shrink-0 flex items-center justify-center rounded-none bg-[var(--electric-fill)] border border-[var(--electric)] font-display font-bold text-2xl tracking-[0.06em] text-[var(--on-electric)]"
           style={{ boxShadow: '0 0 18px var(--glow)' }}
         >
           {initials}
