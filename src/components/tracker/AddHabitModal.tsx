@@ -1,10 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trash2 } from 'lucide-react';
+import { UNIFIED_HABIT_COLOR } from '@/lib/constants';
 import Modal from '@/components/ui/Modal';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
@@ -29,7 +30,7 @@ interface AddHabitModalProps {
   existingHabits?: Habit[];
 }
 
-const UNIFIED_ELECTRIC_COLOR = '#0A5CFF';
+const MAX_HABIT_NAME_LENGTH = 50;
 
 function HabitFormBody({
   editHabit,
@@ -76,6 +77,7 @@ function HabitFormBody({
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<AddHabitFormData>({
     resolver: zodResolver(habitSchema),
@@ -85,11 +87,13 @@ function HabitFormBody({
     },
   });
 
+  const watchedName = useWatch({ control, name: 'name' }) ?? '';
+
   const onSubmit = (data: AddHabitFormData) => {
     onSave({
       name: data.name,
       icon: selectedIcon,
-      color: UNIFIED_ELECTRIC_COLOR,
+      color: UNIFIED_HABIT_COLOR,
       target: data.target,
     });
     reset();
@@ -101,9 +105,18 @@ function HabitFormBody({
       <Field
         {...register('name')}
         type="text"
+        maxLength={MAX_HABIT_NAME_LENGTH}
         label={tr.habits.name}
         placeholder={tr.habits.namePlaceholder}
         error={errors.name?.message}
+        rightSlot={
+          <span
+            className="font-display text-xs font-semibold tabular-nums text-[var(--muted)]"
+            aria-live="polite"
+          >
+            {watchedName.length}/{MAX_HABIT_NAME_LENGTH}
+          </span>
+        }
       />
 
       <Field
@@ -135,7 +148,7 @@ function HabitFormBody({
                 className={[
                   'flex items-center justify-center min-h-[40px] rounded-none border transition-all cursor-pointer',
                   active
-                    ? 'border-[var(--electric)] bg-[var(--electric-fill)] text-[#FFFFFF] shadow-[0_0_10px_var(--glow-soft)]'
+                    ? 'border-[var(--electric)] bg-[var(--electric-fill)] text-[var(--on-electric)] shadow-[0_0_10px_var(--glow-soft)]'
                     : 'border-[var(--line)] bg-[var(--panel)] text-[var(--text-2)] hover:border-[var(--line-strong)] hover:text-[var(--text)]',
                 ].join(' ')}
               >

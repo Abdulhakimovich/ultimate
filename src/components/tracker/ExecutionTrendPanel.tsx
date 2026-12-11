@@ -340,7 +340,7 @@ export default function ExecutionTrendPanel({
               {/* Highlight Tag */}
               {plottedPts.activePt && (
                 <div
-                  className="pointer-events-none absolute -translate-x-1/2 px-2.5 py-1 bg-[var(--electric-fill)] text-[#FFFFFF] font-display text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap z-20"
+                  className="pointer-events-none absolute -translate-x-1/2 px-2.5 py-1 bg-[var(--electric-fill)] text-[var(--on-electric)] font-display text-xs font-semibold tracking-[0.08em] uppercase whitespace-nowrap z-20"
                   style={{
                     left: `${Math.max(8, Math.min(92, (plottedPts.activePt.x / SVG_W) * 100))}%`,
                     top: `${
@@ -356,6 +356,11 @@ export default function ExecutionTrendPanel({
               )}
             </div>
           </div>
+
+          <p className="sr-only">
+            {tr.tracker.executionTrend}: {tr.shortMonths[selectedMonthIdx]} {selectedYear},{' '}
+            {overallPct.toFixed(0)}%.
+          </p>
 
           {/* X-Axis Labels aligned to columns */}
           <div className="mt-2.5 grid grid-cols-[44px_minmax(0,1fr)] gap-3">
@@ -423,13 +428,13 @@ export default function ExecutionTrendPanel({
               className={[
                 'inline-flex items-center gap-1.5 min-h-[36px] px-3 font-display text-xs font-semibold uppercase tracking-[0.08em] rounded-none transition-all cursor-pointer',
                 isSelected
-                  ? 'bg-[var(--electric-fill)] text-[#FFFFFF] shadow-[0_0_12px_var(--glow-soft)]'
+                  ? 'bg-[var(--electric-fill)] text-[var(--on-electric)] shadow-[0_0_12px_var(--glow-soft)]'
                   : 'border border-[var(--line)] bg-transparent text-[var(--text-2)] hover:border-[var(--line-strong)] hover:text-[var(--text)]',
               ].join(' ')}
             >
               <span>{m.label}</span>
               {isSelected && (
-                <span className="px-1.5 py-0.5 bg-white/20 text-[#FFFFFF] tabular-nums leading-none">
+                <span className="px-1.5 py-0.5 bg-white/20 text-[var(--on-electric)] tabular-nums leading-none">
                   {overallPct.toFixed(0)}%
                 </span>
               )}

@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { triggerFeedback } from '@/lib/feedback';
+import { useLanguageStore } from '@/store/languageStore';
+import { t } from '@/lib/i18n';
 
 export interface HabitCellProps {
   checked: boolean;
@@ -37,14 +39,16 @@ export default function HabitCell({
   disabled = false,
 }: HabitCellProps) {
   const [popping, setPopping] = useState(false);
+  const language = useLanguageStore((s) => s.language);
+  const tr = t(language);
 
   const stateLabel = checked
-    ? 'Done'
+    ? tr.tracker.cellDone
     : isFuture
-      ? 'Upcoming'
+      ? tr.tracker.cellEmpty
       : isPast
-        ? 'Not done'
-        : 'Pending';
+        ? tr.tracker.cellMissed
+        : tr.tracker.cellEmpty;
 
   const handleToggle = () => {
     if (disabled || isFuture) return;
@@ -132,7 +136,7 @@ export default function HabitCell({
           <Check
             size={13}
             strokeWidth={3}
-            className={`text-[#FFFFFF] ${popping ? 'animate-check-pop' : ''}`}
+            className={`text-[var(--on-electric)] ${popping ? 'animate-check-pop' : ''}`}
           />
         )}
       </button>

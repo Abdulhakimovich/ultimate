@@ -473,7 +473,7 @@ export default function UltimateMonthlyTracker() {
                               className={[
                                 'mx-auto w-[26px] h-6 flex items-center justify-center font-display text-xs font-bold tabular-nums rounded-none',
                                 today
-                                  ? 'bg-[var(--electric-fill)] text-[#FFFFFF] shadow-[0_0_12px_var(--glow)]'
+                                  ? 'bg-[var(--electric-fill)] text-[var(--on-electric)] shadow-[0_0_12px_var(--glow)]'
                                   : 'text-[var(--text)]',
                               ].join(' ')}
                             >
@@ -483,7 +483,7 @@ export default function UltimateMonthlyTracker() {
                         );
                       })}
 
-                      <th className="text-right py-3.5 px-4 font-display text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)] min-w-[144px]">
+                      <th className="text-right py-3.5 px-4 font-display text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)] min-w-[152px]">
                         {tr.tracker.completed}
                       </th>
                     </tr>
@@ -844,12 +844,17 @@ export default function UltimateMonthlyTracker() {
       >
         {habitToDelete && (
           <div className="space-y-4">
-            <p className="text-sm text-[var(--text-2)] leading-relaxed">
-              {tr.tracker.deleteConfirm}{' '}
-              <strong className="font-semibold text-[var(--text)]">
-                {getHabitDisplayName(habitToDelete, language)}
-              </strong>
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-sm text-[var(--text-2)] leading-relaxed">
+                {tr.tracker.deleteConfirm}{' '}
+                <strong className="font-semibold text-[var(--text)]">
+                  {getHabitDisplayName(habitToDelete, language)}
+                </strong>
+              </p>
+              <p className="text-xs text-[var(--muted)] leading-relaxed">
+                {tr.tracker.deleteConfirmWarning}
+              </p>
+            </div>
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <Button
                 variant="ghost"

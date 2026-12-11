@@ -247,7 +247,7 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
               </p>
             </div>
 
-            {/* Electric-blue nudge strip */}
+            {/* Electric-blue nudge strip ("Never miss twice" only when yesterday missed and today open) */}
             <div className="inline-flex max-w-xl items-center gap-3 border border-[var(--line-strong)] bg-[var(--glow-soft)] px-4 py-2.5 text-sm">
               {isAllDone ? (
                 <>
@@ -259,16 +259,21 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
                     </strong>
                   </span>
                 </>
+              ) : missedYesterday ? (
+                <>
+                  <Info size={17} className="shrink-0 text-[var(--electric-text)]" />
+                  <span className="text-[var(--text-2)]">
+                    {tr.tracker.neverMissTwice}{' '}
+                    <strong className="font-semibold text-[var(--text)]">
+                      {tr.tracker.neverMissTwiceBold}
+                    </strong>
+                  </span>
+                </>
               ) : (
                 <>
                   <Info size={17} className="shrink-0 text-[var(--electric-text)]" />
                   <span className="text-[var(--text-2)]">
-                    {missedYesterday
-                      ? tr.tracker.neverMissTwice
-                      : tr.greeting.encouragement}{' '}
-                    <strong className="font-semibold text-[var(--text)]">
-                      {tr.tracker.neverMissTwiceBold}
-                    </strong>
+                    {tr.greeting.encouragement}
                   </span>
                 </>
               )}
@@ -358,7 +363,7 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
                   <span className="w-4 h-4 border border-[var(--line-strong)] group-hover:border-[var(--electric)] group-hover:bg-[var(--electric-fill)] flex items-center justify-center transition-colors">
                     <Check
                       size={11}
-                      className="opacity-0 group-hover:opacity-100 text-[#FFFFFF] transition-opacity"
+                      className="opacity-0 group-hover:opacity-100 text-[var(--on-electric)] transition-opacity"
                     />
                   </span>
                 </button>

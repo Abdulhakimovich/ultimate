@@ -243,7 +243,7 @@ export default function TodayView({
             </div>
           </HudPanel>
 
-          {/* Never miss twice / All done nudge */}
+          {/* Never miss twice (only when yesterday missed & today open) / All done nudge */}
           <div className="flex items-center gap-3 border border-[var(--line-strong)] bg-[var(--glow-soft)] px-3.5 py-2.5 text-xs">
             {remaining.length === 0 ? (
               <>
@@ -255,16 +255,21 @@ export default function TodayView({
                   </strong>
                 </span>
               </>
+            ) : missedYesterday ? (
+              <>
+                <Info size={16} className="shrink-0 text-[var(--electric-text)]" />
+                <span className="text-[var(--text-2)]">
+                  {tr.tracker.neverMissTwice}{' '}
+                  <strong className="font-semibold text-[var(--text)]">
+                    {tr.tracker.neverMissTwiceBold}
+                  </strong>
+                </span>
+              </>
             ) : (
               <>
                 <Info size={16} className="shrink-0 text-[var(--electric-text)]" />
                 <span className="text-[var(--text-2)]">
-                  {missedYesterday
-                    ? tr.tracker.neverMissTwice
-                    : tr.greeting.encouragement}{' '}
-                  <strong className="font-semibold text-[var(--text)]">
-                    {tr.tracker.neverMissTwiceBold}
-                  </strong>
+                  {tr.greeting.encouragement}
                 </span>
               </>
             )}
@@ -327,7 +332,7 @@ export default function TodayView({
                                       : '1px solid var(--line)',
                                 }}
                               >
-                                {done && <Check size={10} strokeWidth={3} className="text-[#FFFFFF]" />}
+                                {done && <Check size={10} strokeWidth={3} className="text-[var(--on-electric)]" />}
                               </span>
                               <span className="text-xs leading-none text-[var(--muted)]">
                                 {day.label}
@@ -371,7 +376,7 @@ export default function TodayView({
                           }}
                         >
                           {isDoneToday && (
-                            <Check size={16} strokeWidth={3} className="text-[#FFFFFF]" />
+                            <Check size={16} strokeWidth={3} className="text-[var(--on-electric)]" />
                           )}
                         </span>
                       </button>
