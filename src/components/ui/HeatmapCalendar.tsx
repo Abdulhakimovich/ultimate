@@ -84,6 +84,24 @@ export default function HeatmapCalendar() {
     { bg: 'var(--heatmap-4)', border: 'var(--electric)', label: '76-100%' },
   ];
 
+  const activeDaysCount = useMemo(
+    () =>
+      weeks.reduce(
+        (sum, col) => sum + col.filter((day) => day.count > 0).length,
+        0,
+      ),
+    [weeks],
+  );
+  const totalHeatmapMarks = useMemo(
+    () =>
+      weeks.reduce(
+        (sum, col) =>
+          sum + col.reduce((inner, day) => inner + day.count, 0),
+        0,
+      ),
+    [weeks],
+  );
+
   return (
     <HudPanel className="p-5 sm:p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -146,7 +164,11 @@ export default function HeatmapCalendar() {
               ))}
             </div>
 
-            <div className="flex gap-[3px] flex-1 w-full justify-between">
+            <div
+              className="flex gap-[3px] flex-1 w-full justify-between"
+              role="img"
+              aria-label={`${tr.analytics.heatmapTitle}: ${activeDaysCount} ${tr.analytics.activeDaysLabel}, ${totalHeatmapMarks} ${tr.analytics.checkinsLabel}`}
+            >
               {weeks.map((col, colIdx) => (
                 <div
                   key={colIdx}
@@ -191,6 +213,9 @@ export default function HeatmapCalendar() {
           </div>
         </div>
       </div>
+      <p className="sr-only">
+        {`${tr.analytics.heatmapTitle}: ${activeDaysCount} ${tr.analytics.activeDaysLabel}, ${totalHeatmapMarks} ${tr.analytics.checkinsLabel}.`}
+      </p>
     </HudPanel>
   );
 }

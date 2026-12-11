@@ -75,6 +75,64 @@ function computeMonthCompletionPct(
     : 0;
 }
 
+interface DotRenderProps {
+  cx?: number;
+  cy?: number;
+  index?: number;
+  payload?: TrendPoint;
+}
+
+function renderSquareDot(sizePx: number) {
+  return function SquareDot(props: DotRenderProps) {
+    const { cx, cy, index, payload } = props;
+    if (
+      cx === undefined ||
+      cy === undefined ||
+      payload?.percentage === null ||
+      payload?.percentage === undefined
+    ) {
+      return <g key={`empty-${index ?? 0}`} />;
+    }
+    const half = sizePx / 2;
+    return (
+      <rect
+        key={`dot-${index ?? 0}`}
+        x={cx - half}
+        y={cy - half}
+        width={sizePx}
+        height={sizePx}
+        fill="var(--electric-fill)"
+      />
+    );
+  };
+}
+
+function renderSquareActiveDot(props: DotRenderProps) {
+  const { cx, cy, index, payload } = props;
+  if (
+    cx === undefined ||
+    cy === undefined ||
+    payload?.percentage === null ||
+    payload?.percentage === undefined
+  ) {
+    return <g key={`empty-active-${index ?? 0}`} />;
+  }
+  const sizePx = 10;
+  const half = sizePx / 2;
+  return (
+    <rect
+      key={`active-dot-${index ?? 0}`}
+      x={cx - half}
+      y={cy - half}
+      width={sizePx}
+      height={sizePx}
+      fill="var(--ring-tip)"
+      stroke="var(--electric-deep)"
+      strokeWidth={2}
+    />
+  );
+}
+
 /**
  * Reusable Electric Blue line/area graph for Analytics.
  * Supports separate 'monthly' (daily in selected month), 'yearly' (Jan-Dec of selected year),
@@ -457,23 +515,19 @@ export default function MonthlyAreaChart({
               fill={`url(#${gradId})`}
               connectNulls={false}
               animationDuration={400}
-              dot={{
-                r: period === 'monthly' ? 2.5 : 3.5,
-                fill: 'var(--electric-fill)',
-                strokeWidth: 0,
-              }}
-              activeDot={{
-                r: 5.5,
-                fill: 'var(--ring-tip)',
-                stroke: 'var(--electric-deep)',
-                strokeWidth: 2,
-              }}
+              dot={renderSquareDot(period === 'monthly' ? 5 : 7)}
+              activeDot={renderSquareActiveDot}
             />
           </AreaChart>
         </ResponsiveContainer>
       </div>
 
-      {/* Text summary alternative below chart */}
+      {/* Visually hidden rich summary + concise footer caption */}
+      <p className="sr-only">
+        {summaryPct !== undefined && summaryDone !== undefined && summaryPossible !== undefined
+          ? `${headerMeta.title} ${summaryPct}%, ${summaryDone} ${tr.tracker.of} ${summaryPossible} ${tr.analytics.possibleCheckins}.`
+          : `${headerMeta.title}: ${headerMeta.footerDetail}.`}
+      </p>
       <p className="text-xs text-[var(--muted)] tabular-nums">
         {headerMeta.footerDetail}
       </p>

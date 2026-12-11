@@ -195,6 +195,8 @@ export const translations = {
       monthlyGraphDesc: 'Динамика выполнения по дням выбранного месяца',
       yearlyGraphDesc: 'Динамика по месяцам за выбранный год',
       allTimeGraphDesc: 'Полная история выполнения за всё время',
+      openTracker: 'Открыть трекер',
+      possibleCheckins: 'возможных отметок',
     },
     milestones: {
       streak7Title: '7 дней подряд!',
@@ -522,6 +524,8 @@ export const translations = {
       monthlyGraphDesc: 'Daily completion line for the selected month',
       yearlyGraphDesc: 'Month-by-month completion trend for the year',
       allTimeGraphDesc: 'Complete progress timeline across your full history',
+      openTracker: 'Go to Tracker',
+      possibleCheckins: 'possible check-ins',
     },
     milestones: {
       streak7Title: '7-Day Streak!',
@@ -849,6 +853,8 @@ export const translations = {
       monthlyGraphDesc: 'Tanlangan oy bo‘yicha kunlik bajarilish grafigi',
       yearlyGraphDesc: 'Yil davomidagi oylik bajarilish dinamikasi',
       allTimeGraphDesc: 'Boshidan hozirgacha bo‘lgan to‘liq natijalar grafigi',
+      openTracker: 'Trekerga o‘tish',
+      possibleCheckins: 'mumkin belgilashdan',
     },
     milestones: {
       streak7Title: '7 kunlik seriya!',

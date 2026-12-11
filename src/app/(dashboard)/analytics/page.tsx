@@ -31,6 +31,7 @@ import HeatmapCalendar from '@/components/ui/HeatmapCalendar';
 import PageHeader from '@/components/ui/PageHeader';
 import HudPanel from '@/components/ui/HudPanel';
 import StatCard from '@/components/ui/StatCard';
+import Tag from '@/components/ui/Tag';
 import IconSquare from '@/components/ui/IconSquare';
 import EmptyState from '@/components/ui/EmptyState';
 import HabitIcon from '@/components/ui/HabitIcon';
@@ -252,14 +253,14 @@ export default function AnalyticsPage() {
     );
   }
 
-  if (habits.length === 0) {
+  if (habits.length === 0 || stats.totalHistoryCount === 0) {
     return (
       <div className="py-10">
         <EmptyState
           icon={<BarChart3 size={22} />}
           title={tr.analytics.emptyAnalytics}
           description={tr.analytics.emptyAnalyticsDesc}
-          actionLabel={tr.tracker.addHabit}
+          actionLabel={tr.analytics.openTracker}
           actionHref="/tracker"
         />
       </div>
@@ -299,7 +300,7 @@ export default function AnalyticsPage() {
         </div>
       </PageHeader>
 
-      {/* 4 KPI StatCards */}
+      {/* 1. Four KPI StatCards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label={tr.analytics.currentStreak}
@@ -319,42 +320,53 @@ export default function AnalyticsPage() {
         <StatCard
           label={tr.analytics.completionRate}
           value={`${stats.completionRate}%`}
-          caption={tr.analytics.completionRateCaption}
+          caption={`${tr.analytics.completionRateCaption} · ${monthLabel}`}
           icon={<CheckCircle2 size={16} />}
         />
         <StatCard
           label={tr.analytics.totalCheckins}
           value={stats.totalCheckins}
-          caption={tr.analytics.totalCheckinsCaption}
+          caption={`${tr.analytics.totalCheckinsCaption} · ${stats.allTimeProgress.activeDays} ${tr.analytics.activeDaysLabel}`}
           icon={<TrendingUp size={16} />}
         />
       </div>
 
-      {/* 53-Week Heatmap Calendar */}
+      {/* 2. Consistency Heatmap */}
       <HeatmapCalendar />
 
-      {/* Weekly Planner Analysis */}
-      <WeeklyPlannerIndicator />
+      {/* 3. Daily Completion Bar Chart (matching same header pattern & height) */}
+      <HudPanel className="p-5 sm:p-6 space-y-4">
+        <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3 min-w-0">
+            <IconSquare size="sm">
+              <BarChart3 size={15} />
+            </IconSquare>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
+                  {tr.analytics.dailyCompletion}
+                </h2>
+                <Tag variant="electric">{monthLabel}</Tag>
+              </div>
+              <p className="text-xs text-[var(--text-2)] mt-0.5">
+                {tr.analytics.watchProgress}
+              </p>
+            </div>
+          </div>
 
-      {/* Daily Completion Bar Chart */}
-      <HudPanel className="p-5 sm:p-6 space-y-5">
-        <div className="flex items-center gap-3">
-          <IconSquare size="sm">
-            <BarChart3 size={15} />
-          </IconSquare>
-          <div>
-            <h2 className="font-display font-bold text-base tracking-[-0.01em] text-[var(--text)]">
-              {tr.analytics.dailyCompletion}
-            </h2>
-            <p className="text-xs text-[var(--text-2)] mt-0.5">
-              {tr.analytics.watchProgress} · {monthLabel}
-            </p>
+          <div className="flex items-baseline gap-2.5 shrink-0">
+            <span className="font-display text-2xl font-bold tabular-nums leading-none text-[var(--electric-text)]">
+              {stats.monthlyProgress.pct}%
+            </span>
+            <span className="font-display text-xs font-semibold tabular-nums text-[var(--text-2)]">
+              {stats.monthlyProgress.done} / {stats.monthlyProgress.possible} {tr.analytics.checkinsLabel}
+            </span>
           </div>
         </div>
         <DailyBarChart />
       </HudPanel>
 
-      {/* Separate Line Graphs: Monthly, Yearly & Whole-Time */}
+      {/* 4. Three Separate Progress Line Graphs: Monthly, Yearly & Whole-Time */}
       <section aria-label={tr.analytics.progressBreakdownTitle} className="space-y-5">
         <HudPanel className="p-5 sm:p-6">
           <MonthlyAreaChart
@@ -388,7 +400,7 @@ export default function AnalyticsPage() {
         </HudPanel>
       </section>
 
-      {/* Bottom Split: Strongest / Needs Attention + Real-Data Insights */}
+      {/* 5 & 6. Bottom Split: Strongest / Needs Attention + Real-Data Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Flat Ranked Habit Bars */}
         <HudPanel className="p-5 sm:p-6 space-y-5">
@@ -554,6 +566,9 @@ export default function AnalyticsPage() {
           )}
         </HudPanel>
       </div>
+
+      {/* Weekly Planner Summary */}
+      <WeeklyPlannerIndicator />
     </div>
   );
 }

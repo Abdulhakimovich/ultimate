@@ -83,9 +83,20 @@ export default function DailyBarChart() {
 
   if (habits.length === 0) return null;
 
+  const summaryDays = chartData.filter((d) => !d.isFuture);
+  const totalDone = summaryDays.reduce((sum, d) => sum + (d.completed ?? 0), 0);
+  const totalPossible = summaryDays.length * habits.length;
+  const overallRate =
+    totalPossible > 0 ? Math.min(100, Math.round((totalDone / totalPossible) * 100)) : 0;
+
   return (
-    <div style={{ height: '190px' }}>
-      <ResponsiveContainer width="100%" height="100%">
+    <>
+      <div
+        style={{ height: '190px' }}
+        role="img"
+        aria-label={`${tr.analytics.dailyCompletion}: ${overallRate}% (${totalDone} ${tr.tracker.of} ${totalPossible} ${tr.analytics.possibleCheckins})`}
+      >
+        <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={chartData}
           barSize={isMobile ? 6 : 10}
@@ -160,5 +171,9 @@ export default function DailyBarChart() {
         </BarChart>
       </ResponsiveContainer>
     </div>
+    <p className="sr-only">
+      {`${tr.analytics.dailyCompletion} ${overallRate}%, ${totalDone} ${tr.tracker.of} ${totalPossible} ${tr.analytics.possibleCheckins}.`}
+    </p>
+  </>
   );
 }
