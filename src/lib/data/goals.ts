@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { getUserId } from '@/lib/data/session';
 import type { MonthlyGoal } from '@/lib/types';
 
 export async function getMonthlyGoal(year: number, month: number): Promise<MonthlyGoal | null> {
@@ -58,46 +59,36 @@ export async function getAllGoals(): Promise<MonthlyGoal[]> {
 export async function upsertMonthlyGoal(
   year: number,
   month: number,
-  data: Partial<MonthlyGoal>
-): Promise<MonthlyGoal> {
+  data: Partial<Pick<MonthlyGoal, 'goal_text' | 'habit_targets'>>
+): Promise<void> {
   const supabase = createClient();
+  const user_id = await getUserId(supabase);
+  const { error } = await supabase
+    .from('monthly_goals')
+    .upsert({ user_id, year, month, ...data }, { onConflict: 'user_id,year,month' });
+
+  if (error) throw error;
+}
+
+/**
+ * Sets one habit's target and keeps the month's other targets.
+ * Reads the stored row first: the caller may not have this month loaded.
+ */
+export async function saveHabitTarget(
+  year: number,
+  month: number,
+  habitId: string,
+  target: number
+): Promise<MonthlyGoal> {
   const existing = await getMonthlyGoal(year, month);
-
-  if (existing) {
-    const updated = {
-      ...existing,
-      ...data,
-    };
-    const { error } = await supabase
-      .from('monthly_goals')
-      .update({
-        goal_text: updated.goal_text,
-        habit_targets: updated.habit_targets,
-      })
-      .eq('id', existing.id);
-
-    if (error) throw error;
-    return updated;
-  } else {
-    const id = data.id || crypto.randomUUID();
-    const created: MonthlyGoal = {
-      id,
-      user_id: '',
-      year,
-      month,
-      goal_text: data.goal_text || '',
-      habit_targets: data.habit_targets || {},
-    };
-
-    const { error } = await supabase.from('monthly_goals').insert({
-      id: created.id,
-      year: created.year,
-      month: created.month,
-      goal_text: created.goal_text,
-      habit_targets: created.habit_targets,
-    });
-
-    if (error) throw error;
-    return created;
-  }
+  const habit_targets = { ...existing?.habit_targets, [habitId]: target };
+  await upsertMonthlyGoal(year, month, { habit_targets });
+  return {
+    id: existing?.id ?? '',
+    user_id: existing?.user_id ?? '',
+    year,
+    month,
+    goal_text: existing?.goal_text ?? '',
+    habit_targets,
+  };
 }

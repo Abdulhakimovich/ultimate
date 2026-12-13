@@ -40,6 +40,7 @@ export default function WeeklyPlannerView() {
   const habits = useHabitsStore((s) => s.habits);
   const loadHabits = useHabitsStore((s) => s.loadHabits);
   const loadCompletions = useHabitsStore((s) => s.loadCompletions);
+  const currentMonth = useHabitsStore((s) => s.currentMonth);
 
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
@@ -72,16 +73,10 @@ export default function WeeklyPlannerView() {
     loadWeekData();
   }, [loadHabits, loadWeekData]);
 
+  // Loads the full history, which covers every visible week
   useEffect(() => {
-    if (weekDays.length === 0) return;
-    const months = new Set(
-      weekDays.map((d) => `${d.getFullYear()}-${d.getMonth() + 1}`),
-    );
-    months.forEach((m) => {
-      const [y, mo] = m.split('-').map(Number);
-      loadCompletions(y, mo);
-    });
-  }, [weekDays, loadCompletions]);
+    loadCompletions(currentMonth.getFullYear(), currentMonth.getMonth() + 1);
+  }, [currentMonth, loadCompletions]);
 
   if (isLoading || weekDays.length === 0) {
     return (

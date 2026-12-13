@@ -26,6 +26,7 @@ export async function getAllTasks(): Promise<Task[]> {
       .select('*')
       .order('day_date', { ascending: true })
       .order('sort_order', { ascending: true })
+      .order('id', { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
 
     if (error) throw error;

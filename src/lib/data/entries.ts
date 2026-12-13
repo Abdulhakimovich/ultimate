@@ -1,24 +1,17 @@
 import { createClient } from '@/lib/supabase/client';
+import { getUserId } from '@/lib/data/session';
 import type { DailyEntry } from '@/lib/types';
 
-export async function getDailyEntry(dayDate: string): Promise<DailyEntry | null> {
+export async function getEntriesForRange(startDate: string, endDate: string): Promise<DailyEntry[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('daily_entries')
     .select('*')
-    .eq('day_date', dayDate)
-    .maybeSingle();
+    .gte('day_date', startDate)
+    .lte('day_date', endDate);
 
   if (error) throw error;
-  if (!data) return null;
-  return {
-    id: data.id,
-    user_id: data.user_id,
-    day_date: data.day_date,
-    notes: data.notes || ['', '', '', ''],
-    improvements: data.improvements || ['', '', '', ''],
-    gratitude: data.gratitude || ['', '', '', ''],
-  } as DailyEntry;
+  return (data || []) as DailyEntry[];
 }
 
 export async function getAllEntries(): Promise<DailyEntry[]> {
@@ -53,49 +46,19 @@ export async function getAllEntries(): Promise<DailyEntry[]> {
   return all;
 }
 
+/**
+ * Creates or updates the day's row in a single statement, writing only the given
+ * fields, so that two quick saves cannot collide or overwrite each other.
+ */
 export async function upsertDailyEntry(
   dayDate: string,
-  data: Partial<DailyEntry>
-): Promise<DailyEntry> {
+  data: Partial<Pick<DailyEntry, 'notes' | 'improvements' | 'gratitude'>>
+): Promise<void> {
   const supabase = createClient();
-  const existing = await getDailyEntry(dayDate);
+  const user_id = await getUserId(supabase);
+  const { error } = await supabase
+    .from('daily_entries')
+    .upsert({ user_id, day_date: dayDate, ...data }, { onConflict: 'user_id,day_date' });
 
-  if (existing) {
-    const updated: DailyEntry = {
-      ...existing,
-      ...data,
-    };
-    const { error } = await supabase
-      .from('daily_entries')
-      .update({
-        notes: updated.notes,
-        improvements: updated.improvements,
-        gratitude: updated.gratitude,
-      })
-      .eq('id', existing.id);
-
-    if (error) throw error;
-    return updated;
-  } else {
-    const id = data.id || crypto.randomUUID();
-    const created: DailyEntry = {
-      id,
-      user_id: '',
-      day_date: dayDate,
-      notes: data.notes || ['', '', '', ''],
-      improvements: data.improvements || ['', '', '', ''],
-      gratitude: data.gratitude || ['', '', '', ''],
-    };
-
-    const { error } = await supabase.from('daily_entries').insert({
-      id: created.id,
-      day_date: created.day_date,
-      notes: created.notes,
-      improvements: created.improvements,
-      gratitude: created.gratitude,
-    });
-
-    if (error) throw error;
-    return created;
-  }
+  if (error) throw error;
 }

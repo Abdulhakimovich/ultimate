@@ -6,7 +6,8 @@ import type { Habit, HabitCompletion } from '@/lib/types';
 import { isHabitCompletedOnDate } from '@/lib/utils/calculations';
 import { toDateString } from '@/lib/utils/dates';
 import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
-import { formatDays } from '@/lib/utils/plural';
+import { formatDays, streakLabel } from '@/lib/utils/plural';
+import { formatEyebrowDate } from '@/lib/utils/dateLabels';
 import { triggerFeedback } from '@/lib/feedback';
 import { t, type Language } from '@/lib/i18n';
 import { useProfileStore } from '@/store/profileStore';
@@ -85,10 +86,13 @@ export default function TodayView({
   );
   const orderedHabits = [...remaining, ...doneHabits];
 
-  const missedYesterday =
-    totalCount > 0 &&
-    habits.filter((h) => isHabitCompletedOnDate(completions, h.id, yesterdayStr)).length <
-      totalCount;
+  // A habit created today cannot have been missed yesterday
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const missedYesterday = habits.some(
+    (h) =>
+      new Date(h.created_at) < startOfToday &&
+      !isHabitCompletedOnDate(completions, h.id, yesterdayStr),
+  );
 
   const heroStreak = useMemo(() => {
     if (totalCount === 0) return 0;
@@ -130,13 +134,7 @@ export default function TodayView({
     return firstName ? `${g}, ${firstName}.` : `${g}.`;
   }, [today, tr, profile?.display_name]);
 
-  const shortDate = useMemo(() => {
-    const locale = language === 'ru' ? 'ru-RU' : language === 'uz' ? 'uz-UZ' : 'en-US';
-    const wd = today.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '').toUpperCase();
-    const d = today.getDate();
-    const m = today.toLocaleDateString(locale, { month: 'short' }).replace('.', '').toUpperCase();
-    return `${wd} · ${d} ${m}`;
-  }, [today, language]);
+  const shortDate = useMemo(() => formatEyebrowDate(today, language, true), [today, language]);
 
   const handleToggle = (habitId: string) => {
     const isDone = isHabitCompletedOnDate(completions, habitId, todayStr);
@@ -228,7 +226,7 @@ export default function TodayView({
                     {heroStreak}
                   </div>
                   <div className="font-display text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-2)] mt-1">
-                    {tr.tracker.dayStreakLabel}
+                    {streakLabel(heroStreak, language, tr.tracker.dayStreakLabel)}
                   </div>
                 </div>
               </div>
@@ -237,7 +235,9 @@ export default function TodayView({
 
               <p className="text-xs text-[var(--text-2)] leading-snug">
                 {daysToTarget > 0
-                  ? `${formatDays(daysToTarget, language)} ${tr.tracker.daysToMilestone} ${streakTarget}`
+                  ? tr.tracker.daysToMilestone
+                      .replace('{left}', formatDays(daysToTarget, language))
+                      .replace('{target}', String(streakTarget))
                   : tr.tracker.milestoneReached}
               </p>
             </div>

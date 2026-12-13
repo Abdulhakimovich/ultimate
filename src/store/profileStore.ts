@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import type { Profile } from '@/lib/types';
 import { getProfile, updateProfile } from '@/lib/data/profile';
 import { useToastStore } from '@/stores/toastStore';
+import { useLanguageStore } from '@/store/languageStore';
+import { DATA_ERRORS } from '@/lib/errors';
 
 interface ProfileState {
   profile: Profile | null;
@@ -18,7 +20,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   setProfile: (p) => set({ profile: p, loading: false }),
   loadProfile: async () => {
     try {
-      set({ loading: true });
+      // A refresh of an already shown profile must not flash the skeleton
+      set({ loading: !get().profile });
       const p = await getProfile();
       set({ profile: p, loading: false });
     } catch (err) {
@@ -35,7 +38,10 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     } catch (err) {
       // rollback
       set({ profile: previous });
-      useToastStore.getState().addToast({ message: 'Failed to save profile', variant: 'error' });
+      useToastStore.getState().addToast({
+        message: DATA_ERRORS.save[useLanguageStore.getState().language],
+        variant: 'error',
+      });
       throw err;
     }
   },

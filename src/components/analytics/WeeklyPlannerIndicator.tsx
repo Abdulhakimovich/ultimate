@@ -91,8 +91,12 @@ export default function WeeklyPlannerIndicator() {
 
     const weekStartStr = toDateString(weekDays[0]);
     const weekEndStr = toDateString(weekDays[6]);
+    const activeHabitIds = new Set(habits.map((h) => h.id));
     const weekHabitCheckins = completionData.filter(
-      (c) => c.completed_date >= weekStartStr && c.completed_date <= weekEndStr,
+      (c) =>
+        activeHabitIds.has(c.habit_id) &&
+        c.completed_date >= weekStartStr &&
+        c.completed_date <= weekEndStr,
     ).length;
     const totalPossibleHabits = habits.length * 7;
     const habitRate =
@@ -101,7 +105,11 @@ export default function WeeklyPlannerIndicator() {
         : 0;
 
     const combinedScore =
-      totalTasks > 0 ? Math.round(taskRate * 0.6 + habitRate * 0.4) : habitRate;
+      totalTasks > 0 && totalPossibleHabits > 0
+        ? Math.round(taskRate * 0.6 + habitRate * 0.4)
+        : totalTasks > 0
+          ? taskRate
+          : habitRate;
 
     let paceLabel = tr.analytics.sprintPaceStart;
     if (taskRate >= 80) paceLabel = tr.analytics.sprintPacePeak;
@@ -185,13 +193,13 @@ export default function WeeklyPlannerIndicator() {
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 size={12} className="text-[var(--electric-text)]" />
               <span>
-                {stats.completedTasks} {tr.analytics.tasksCompleted.toLowerCase()}
+                {tr.analytics.tasksCompleted}: {stats.completedTasks}
               </span>
             </span>
             <span className="inline-flex items-center gap-1 text-[var(--muted)]">
               <Clock size={12} />
               <span>
-                {stats.remainingTasks} {tr.analytics.tasksRemaining.toLowerCase()}
+                {tr.analytics.tasksRemaining}: {stats.remainingTasks}
               </span>
             </span>
           </div>

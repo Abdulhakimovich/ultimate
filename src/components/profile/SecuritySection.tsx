@@ -9,6 +9,7 @@ import { useToastStore } from '@/stores/toastStore';
 import { useSignOut } from '@/hooks/useSignOut';
 import { MIN_PASSWORD_LENGTH } from '@/lib/constants';
 import { t } from '@/lib/i18n';
+import { authErrorMessage } from '@/lib/errors';
 import HudPanel from '@/components/ui/HudPanel';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
@@ -66,7 +67,7 @@ export default function SecuritySection({ user }: Props) {
       });
 
       if (updateError) {
-        setError(updateError.message);
+        setError(authErrorMessage(updateError, language));
         return;
       }
 
@@ -74,9 +75,7 @@ export default function SecuritySection({ user }: Props) {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Failed to update password';
-      setError(msg);
+      setError(authErrorMessage(err, language));
     } finally {
       setLoading(false);
     }
