@@ -34,7 +34,8 @@ const PAD_Y = 20;
 /**
  * Execution trend chart embedded inside the Habits panel:
  * switches between DAILY · SELECTED MONTH and MONTHLY · FULL YEAR,
- * plots nothing for pre-start or future periods, and provides clickable YEAR + JAN..DEC chips.
+ * continuing at 0% through empty/future slots to the end of the X-axis,
+ * and provides clickable YEAR + JAN..DEC chips.
  */
 export default function ExecutionTrendPanel({
   habits,
@@ -80,7 +81,7 @@ export default function ExecutionTrendPanel({
       if (habits.length === 0 || isFutureMonth || isBeforeFirst || !earliestMonthKey) {
         return {
           label: tr.shortMonths[mIdx].toUpperCase(),
-          pct: null as number | null,
+          pct: 0,
           isCurrent:
             selectedYear === now.getFullYear() && mIdx === now.getMonth(),
           isSelected: mIdx === selectedMonthIdx,
@@ -130,7 +131,7 @@ export default function ExecutionTrendPanel({
     if (mode === 'daily') {
       return dayStats.map((d) => ({
         xLabel: String(d.day),
-        pct: d.isFuture ? null : d.pct,
+        pct: d.isFuture ? 0 : d.pct,
         isHighlight: d.isToday,
         tagPrefix: d.isToday
           ? tr.tracker.todayDate.toUpperCase()
@@ -307,35 +308,27 @@ export default function ExecutionTrendPanel({
                 )}
               </svg>
 
-              {/* Interactive Square Vertices */}
-              {plottedPts.pts.map((pt) => {
-                const isFocus = plottedPts.activePt?.idx === pt.idx;
-                const sizePx = isFocus ? 12 : 7;
-                return (
-                  <button
-                    key={pt.idx}
-                    type="button"
-                    onMouseEnter={() => setHoveredIdx(pt.idx)}
-                    onMouseLeave={() => setHoveredIdx(null)}
-                    onFocus={() => setHoveredIdx(pt.idx)}
-                    onBlur={() => setHoveredIdx(null)}
-                    aria-label={`${pt.tagPrefix}: ${pt.pct}%`}
-                    className="absolute rounded-none cursor-pointer transition-transform before:content-[''] before:absolute before:-inset-3"
-                    style={{
-                      left: `${(pt.x / SVG_W) * 100}%`,
-                      top: `${pt.y}px`,
-                      width: `${sizePx}px`,
-                      height: `${sizePx}px`,
-                      marginLeft: `${-sizePx / 2}px`,
-                      marginTop: `${-sizePx / 2}px`,
-                      background: isFocus ? 'var(--core)' : 'var(--electric-fill)',
-                      outline: isFocus ? '2px solid var(--electric-text)' : 'none',
-                      outlineOffset: isFocus ? '2px' : '0px',
-                      boxShadow: isFocus ? '0 0 14px var(--glow)' : 'none',
-                    }}
-                  />
-                );
-              })}
+              {/* Interactive Point Hitboxes (transparent to keep line clean without rectangles) */}
+              {plottedPts.pts.map((pt) => (
+                <button
+                  key={pt.idx}
+                  type="button"
+                  onMouseEnter={() => setHoveredIdx(pt.idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  onFocus={() => setHoveredIdx(pt.idx)}
+                  onBlur={() => setHoveredIdx(null)}
+                  aria-label={`${pt.tagPrefix}: ${pt.pct}%`}
+                  className="absolute bg-transparent cursor-pointer focus-visible:outline-2"
+                  style={{
+                    left: `${(pt.x / SVG_W) * 100}%`,
+                    top: `${pt.y}px`,
+                    width: '24px',
+                    height: '24px',
+                    marginLeft: '-12px',
+                    marginTop: '-12px',
+                  }}
+                />
+              ))}
 
               {/* Highlight Tag */}
               {plottedPts.activePt && (

@@ -70,7 +70,7 @@ export default function LegacyImportModal() {
           language === 'ru'
             ? 'Данные успешно импортированы в ваш аккаунт!'
             : language === 'uz'
-              ? "Ma'lumotlar hisobingizga muvaffaqiyatli yuklandi!"
+              ? "Ma’lumotlar hisobingizga muvaffaqiyatli yuklandi!"
               : 'Data successfully imported to your account!',
         variant: 'success',
       });
@@ -81,21 +81,19 @@ export default function LegacyImportModal() {
       setIsOpen(false);
     } catch (err: unknown) {
       console.error('Import failed:', err);
-      const errMsg =
-        err instanceof Error
-          ? err.message
-          : language === 'ru'
-            ? 'Не удалось импортировать данные'
-            : language === 'uz'
-              ? "Ma'lumotlarni import qilishda xatolik yuz berdi"
-              : 'Failed to import data';
-      setImportError(errMsg);
+      setImportError(
+        language === 'ru'
+          ? 'Проверьте подключение и повторите попытку.'
+          : language === 'uz'
+            ? 'Internet aloqasini tekshirib, qayta urinib ko‘ring.'
+            : 'Check your connection and try again.',
+      );
       useToastStore.getState().addToast({
         message:
           language === 'ru'
             ? 'Ошибка импорта данных'
             : language === 'uz'
-              ? "Ma'lumotlarni yuklashda xatolik yuz berdi"
+              ? "Ma’lumotlarni yuklashda xatolik yuz berdi"
               : 'Failed to import data',
         variant: 'error',
       });
@@ -108,6 +106,8 @@ export default function LegacyImportModal() {
     if (isImporting) return;
     try {
       await skipLegacyImport();
+      // With the offer declined, an empty account can get its starter habits
+      await loadHabits();
     } catch (err) {
       console.error('Failed to skip import:', err);
     }
@@ -120,15 +120,15 @@ export default function LegacyImportModal() {
     language === 'ru'
       ? 'Найдены локальные данные'
       : language === 'uz'
-        ? "Lokal ma'lumotlar topildi"
+        ? "Lokal ma’lumotlar topildi"
         : 'Local browser data found';
 
   const bodyText =
     language === 'ru'
-      ? `Мы обнаружили ${summary.habitsCount} привычек, ${summary.completionsCount} отметок и ${summary.tasksCount} задач в этом браузере. Импортировать их в ваш аккаунт?`
+      ? `В этом браузере найдены данные (привычки: ${summary.habitsCount}, отметки: ${summary.completionsCount}, задачи: ${summary.tasksCount}). Импортировать их в ваш аккаунт?`
       : language === 'uz'
-        ? `Ushbu brauzerda ${summary.habitsCount} ta odat, ${summary.completionsCount} ta bajarilish va ${summary.tasksCount} ta vazifa topildi. Ularni hisobingizga import qilinsinmi?`
-        : `We found ${summary.habitsCount} habits, ${summary.completionsCount} completions, and ${summary.tasksCount} tasks saved in this browser. Import into your account?`;
+        ? `Ushbu brauzerda ${summary.habitsCount} ta odat, ${summary.completionsCount} ta bajarilish va ${summary.tasksCount} ta vazifa topildi. Ular hisobingizga import qilinsinmi?`
+        : `We found data saved in this browser (habits: ${summary.habitsCount}, check-ins: ${summary.completionsCount}, tasks: ${summary.tasksCount}). Import it into your account?`;
 
   const importBtnText = importError
     ? language === 'ru'
@@ -143,10 +143,17 @@ export default function LegacyImportModal() {
         : 'Import';
 
   const skipBtnText =
-    language === 'ru' ? 'Пропустить' : language === 'uz' ? "O'tkazib yuborish" : 'Skip';
+    language === 'ru' ? 'Пропустить' : language === 'uz' ? "O‘tkazib yuborish" : 'Skip';
 
   return (
-    <Modal isOpen={isOpen} onClose={handleSkip} title={titleText} size="md">
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!isImporting) setIsOpen(false);
+      }}
+      title={titleText}
+      size="md"
+    >
       <div className="space-y-4">
         <div className="flex items-center gap-3">
           <IconSquare size="md">
@@ -193,7 +200,9 @@ export default function LegacyImportModal() {
             {isImporting
               ? language === 'ru'
                 ? 'Импорт...'
-                : 'Importing...'
+                : language === 'uz'
+                  ? 'Import qilinmoqda...'
+                  : 'Importing...'
               : importBtnText}
           </Button>
         </div>

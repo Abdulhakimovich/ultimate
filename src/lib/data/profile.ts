@@ -16,10 +16,11 @@ export async function getProfile(): Promise<Profile | null> {
   }
 }
 
-export async function updateProfile(updates: Partial<Profile>): Promise<void> {
+/** Returns false when nobody is signed in, so nothing was saved. */
+export async function updateProfile(updates: Partial<Profile>): Promise<boolean> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
+  if (!user) return false;
 
   const { error } = await supabase
     .from('profiles')
@@ -30,4 +31,5 @@ export async function updateProfile(updates: Partial<Profile>): Promise<void> {
     console.error('Failed to update profile:', error);
     throw error;
   }
+  return true;
 }

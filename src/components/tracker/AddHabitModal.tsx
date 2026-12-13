@@ -10,6 +10,7 @@ import Modal from '@/components/ui/Modal';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
 import { useLanguageStore } from '@/store/languageStore';
+import { useHabitsStore } from '@/store/habitsStore';
 import { t, type Language } from '@/lib/i18n';
 import { HABIT_ICONS } from '@/lib/types';
 import type { Habit } from '@/lib/types';
@@ -23,10 +24,10 @@ interface AddHabitFormData {
 interface AddHabitModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: { name: string; icon: string; color: string; target: number }) => void;
+  /** `target` is present only when the user changed it. */
+  onSave: (data: { name: string; icon: string; color: string; target?: number }) => void;
   onDelete?: (habit: Habit) => void;
   editHabit?: Habit | null;
-  initialTarget?: number;
   existingHabits?: Habit[];
 }
 
@@ -45,7 +46,7 @@ function HabitFormBody({
   initialTarget: number;
   language: Language;
   tr: ReturnType<typeof t>;
-  onSave: (data: { name: string; icon: string; color: string; target: number }) => void;
+  onSave: AddHabitModalProps['onSave'];
   onDelete?: (habit: Habit) => void;
   onClose: () => void;
 }) {
@@ -53,25 +54,30 @@ function HabitFormBody({
     editHabit?.icon || HABIT_ICONS[0].key,
   );
 
-  const habitSchema = useMemo(
-    () =>
-      z.object({
-        name: z
-          .string()
-          .trim()
-          .min(
-            1,
-            language === 'ru'
-              ? 'Введите название'
-              : language === 'uz'
-                ? 'Nomini kiriting'
-                : 'Name is required',
-          )
-          .max(50, tr.profile.nameTooLong),
-        target: z.number().min(1, 'Min 1').max(31, 'Max 31'),
-      }),
-    [language, tr.profile.nameTooLong],
-  );
+  const habitSchema = useMemo(() => {
+    const nameRequired = {
+      ru: 'Введите название',
+      en: 'Name is required',
+      uz: 'Nomini kiriting',
+    }[language];
+    const targetRange = {
+      ru: 'Введите целое число от 1 до 31',
+      en: 'Enter a whole number from 1 to 31',
+      uz: '1 dan 31 gacha butun son kiriting',
+    }[language];
+
+    return z.object({
+      name: z.string().trim().min(1, nameRequired).max(MAX_HABIT_NAME_LENGTH, tr.profile.nameTooLong),
+      target: z
+        .number({ error: targetRange })
+        .int(targetRange)
+        .min(1, targetRange)
+        .max(31, targetRange),
+    });
+  }, [language, tr.profile.nameTooLong]);
+
+  // The value the form opened with; the stored one may arrive while it is open
+  const [openedWith] = useState(initialTarget);
 
   const {
     register,
@@ -94,7 +100,7 @@ function HabitFormBody({
       name: data.name,
       icon: selectedIcon,
       color: UNIFIED_HABIT_COLOR,
-      target: data.target,
+      target: data.target === openedWith ? undefined : data.target,
     });
     reset();
     onClose();
@@ -206,10 +212,20 @@ export default function AddHabitModal({
   onSave,
   onDelete,
   editHabit,
-  initialTarget = 30,
 }: AddHabitModalProps) {
   const language = useLanguageStore((s) => s.language);
   const tr = t(language);
+
+  // The stored target, or the month's length, which is what the stats assume
+  const monthlyGoal = useHabitsStore((s) => s.monthlyGoal);
+  const currentMonth = useHabitsStore((s) => s.currentMonth);
+  const year = currentMonth.getFullYear();
+  const month = currentMonth.getMonth() + 1;
+  const savedTarget =
+    editHabit && monthlyGoal?.year === year && monthlyGoal.month === month
+      ? monthlyGoal.habit_targets[editHabit.id]
+      : undefined;
+  const initialTarget = savedTarget ?? new Date(year, month, 0).getDate();
 
   return (
     <Modal

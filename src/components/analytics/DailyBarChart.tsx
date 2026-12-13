@@ -15,6 +15,7 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { useMounted } from '@/hooks/useMounted';
 import { t } from '@/lib/i18n';
+import { formatDayMonth } from '@/lib/utils/dateLabels';
 import {
   startOfMonth,
   endOfMonth,
@@ -94,7 +95,9 @@ export default function DailyBarChart() {
       <div
         style={{ height: '190px' }}
         role="img"
-        aria-label={`${tr.analytics.dailyCompletion}: ${overallRate}% (${totalDone} ${tr.tracker.of} ${totalPossible} ${tr.analytics.possibleCheckins})`}
+        aria-label={`${tr.analytics.dailyCompletion}: ${overallRate}% (${tr.analytics.possibleCheckins
+          .replace('{done}', String(totalDone))
+          .replace('{possible}', String(totalPossible))})`}
       >
         <ResponsiveContainer width="100%" height="100%">
         <BarChart
@@ -147,7 +150,10 @@ export default function DailyBarChart() {
               tr.tracker.completed,
             ]}
             labelFormatter={(label) =>
-              `${label} ${tr.months[currentMonth.getMonth()]}`
+              formatDayMonth(
+                new Date(currentMonth.getFullYear(), currentMonth.getMonth(), Number(label)),
+                language,
+              )
             }
           />
           <Bar
@@ -172,7 +178,9 @@ export default function DailyBarChart() {
       </ResponsiveContainer>
     </div>
     <p className="sr-only">
-      {`${tr.analytics.dailyCompletion} ${overallRate}%, ${totalDone} ${tr.tracker.of} ${totalPossible} ${tr.analytics.possibleCheckins}.`}
+      {`${tr.analytics.dailyCompletion} ${overallRate}%, ${tr.analytics.possibleCheckins
+        .replace('{done}', String(totalDone))
+        .replace('{possible}', String(totalPossible))}.`}
     </p>
   </>
   );

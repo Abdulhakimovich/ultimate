@@ -15,6 +15,7 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { useMounted } from '@/hooks/useMounted';
 import { t } from '@/lib/i18n';
+import { formatLongDate } from '@/lib/utils/dateLabels';
 import { getTrackingStartDate } from '@/lib/stats';
 import { formatDays } from '@/lib/utils/plural';
 import {
@@ -35,7 +36,7 @@ export type ChartPeriod = 'monthly' | 'yearly' | 'allTime';
 
 interface TrendPoint {
   day: string;
-  percentage: number | null;
+  percentage: number;
   fullLabel: string;
 }
 
@@ -75,69 +76,10 @@ function computeMonthCompletionPct(
     : 0;
 }
 
-interface DotRenderProps {
-  cx?: number;
-  cy?: number;
-  index?: number;
-  payload?: TrendPoint;
-}
-
-function renderSquareDot(sizePx: number) {
-  return function SquareDot(props: DotRenderProps) {
-    const { cx, cy, index, payload } = props;
-    if (
-      cx === undefined ||
-      cy === undefined ||
-      payload?.percentage === null ||
-      payload?.percentage === undefined
-    ) {
-      return <g key={`empty-${index ?? 0}`} />;
-    }
-    const half = sizePx / 2;
-    return (
-      <rect
-        key={`dot-${index ?? 0}`}
-        x={cx - half}
-        y={cy - half}
-        width={sizePx}
-        height={sizePx}
-        fill="var(--electric-fill)"
-      />
-    );
-  };
-}
-
-function renderSquareActiveDot(props: DotRenderProps) {
-  const { cx, cy, index, payload } = props;
-  if (
-    cx === undefined ||
-    cy === undefined ||
-    payload?.percentage === null ||
-    payload?.percentage === undefined
-  ) {
-    return <g key={`empty-active-${index ?? 0}`} />;
-  }
-  const sizePx = 10;
-  const half = sizePx / 2;
-  return (
-    <rect
-      key={`active-dot-${index ?? 0}`}
-      x={cx - half}
-      y={cy - half}
-      width={sizePx}
-      height={sizePx}
-      fill="var(--ring-tip)"
-      stroke="var(--electric-deep)"
-      strokeWidth={2}
-    />
-  );
-}
-
 /**
  * Reusable Electric Blue line/area graph for Analytics.
  * Supports separate 'monthly' (daily in selected month), 'yearly' (Jan-Dec of selected year),
- * and 'allTime' (entire tracked history up to today) graphs.
- * Plots null for pre-start and future dates so zero-cliffs never appear.
+ * and 'allTime' (entire tracked history) graphs, continuing at 0% through the end of the X-axis.
  */
 export default function MonthlyAreaChart({
   period = 'monthly',
@@ -199,23 +141,22 @@ export default function MonthlyAreaChart({
       const dateStr = toDateString(day);
       const isFuture = dateStr > todayStr;
       const completedCount = isFuture
-        ? null
+        ? 0
         : habits.filter((h) =>
             isHabitCompletedOnDate(activeHistory, h.id, dateStr),
           ).length;
 
-      const percentage =
-        isFuture || completedCount === null
-          ? null
-          : calculateDailyCompletion(completedCount, habits.length);
+      const percentage = isFuture
+        ? 0
+        : calculateDailyCompletion(completedCount, habits.length);
 
       return {
         day: String(day.getDate()),
         percentage,
-        fullLabel: `${day.getDate()} ${tr.months[monthIdx]} ${year}`,
+        fullLabel: formatLongDate(day, language),
       };
     });
-  }, [mounted, habits, activeHistory, currentMonth, tr.months, monthIdx, year, period]);
+  }, [mounted, habits, activeHistory, currentMonth, language, monthIdx, year, period]);
 
   const yearlyChartData: TrendPoint[] = useMemo(() => {
     if (!mounted || habits.length === 0 || period !== 'yearly') return [];
@@ -236,7 +177,7 @@ export default function MonthlyAreaChart({
       if (isBeforeStart || isAfterNow) {
         return {
           day: mShort,
-          percentage: null,
+          percentage: 0,
           fullLabel: `${tr.months[idx]} ${year}`,
         };
       }
@@ -265,7 +206,7 @@ export default function MonthlyAreaChart({
     if (!mounted || habits.length === 0 || period !== 'allTime') return [];
 
     const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayStr = toDateString(now);
     const currentRealYear = now.getFullYear();
     const currentRealMonth = now.getMonth() + 1;
 
@@ -285,22 +226,25 @@ export default function MonthlyAreaChart({
       }
     }
 
-    // Within a single starting month, plot day-by-day from trackingStart.date to today
+    // Within a single starting month, plot every day of the month continuing at 0% to month end
     if (monthSpan.length <= 1) {
       const days = eachDayOfInterval({
-        start: trackingStart.date <= todayStart ? trackingStart.date : todayStart,
-        end: todayStart,
+        start: startOfMonth(now),
+        end: endOfMonth(now),
       });
       return days.map((d) => {
         const dateStr = toDateString(d);
-        const doneCount = habits.filter((h) =>
-          isHabitCompletedOnDate(activeHistory, h.id, dateStr),
-        ).length;
+        const isFuture = dateStr > todayStr;
+        const doneCount = isFuture
+          ? 0
+          : habits.filter((h) =>
+              isHabitCompletedOnDate(activeHistory, h.id, dateStr),
+            ).length;
         const mShort = tr.shortMonths[d.getMonth()];
         return {
           day: `${d.getDate()} ${mShort}`,
-          percentage: calculateDailyCompletion(doneCount, habits.length),
-          fullLabel: `${d.getDate()} ${tr.months[d.getMonth()]} ${d.getFullYear()}`,
+          percentage: isFuture ? 0 : calculateDailyCompletion(doneCount, habits.length),
+          fullLabel: formatLongDate(d, language),
         };
       });
     }
@@ -329,7 +273,7 @@ export default function MonthlyAreaChart({
         fullLabel: `${tr.months[idx]} ${y}`,
       };
     });
-  }, [mounted, habits, trackingStart, activeHistory, tr, period]);
+  }, [mounted, habits, trackingStart, activeHistory, tr, language, period]);
 
   if (!mounted) {
     return <Skeleton height={236} />;
@@ -515,8 +459,13 @@ export default function MonthlyAreaChart({
               fill={`url(#${gradId})`}
               connectNulls={false}
               animationDuration={400}
-              dot={renderSquareDot(period === 'monthly' ? 5 : 7)}
-              activeDot={renderSquareActiveDot}
+              dot={false}
+              activeDot={{
+                r: 3.5,
+                fill: 'var(--ring-tip)',
+                stroke: 'var(--electric-deep)',
+                strokeWidth: 1.5,
+              }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -525,7 +474,9 @@ export default function MonthlyAreaChart({
       {/* Visually hidden rich summary + concise footer caption */}
       <p className="sr-only">
         {summaryPct !== undefined && summaryDone !== undefined && summaryPossible !== undefined
-          ? `${headerMeta.title} ${summaryPct}%, ${summaryDone} ${tr.tracker.of} ${summaryPossible} ${tr.analytics.possibleCheckins}.`
+          ? `${headerMeta.title} ${summaryPct}%, ${tr.analytics.possibleCheckins
+              .replace('{done}', String(summaryDone))
+              .replace('{possible}', String(summaryPossible))}.`
           : `${headerMeta.title}: ${headerMeta.footerDetail}.`}
       </p>
       <p className="text-xs text-[var(--muted)] tabular-nums">

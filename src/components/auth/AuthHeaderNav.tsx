@@ -1,12 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { Sun, Moon, LogOut } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
 import { useThemeStore } from '@/store/themeStore';
-import { useHabitsStore } from '@/store/habitsStore';
-import { usePlannerStore } from '@/store/plannerStore';
+import { useSignOut } from '@/hooks/useSignOut';
 import { createClient } from '@/lib/supabase/client';
 import { t } from '@/lib/i18n';
 import { useMounted } from '@/hooks/useMounted';
@@ -17,7 +15,7 @@ import { useMounted } from '@/hooks/useMounted';
  * Language selector renders directly beneath the centered auth card in AuthLayout.
  */
 export default function AuthHeaderNav() {
-  const router = useRouter();
+  const signOut = useSignOut();
   const mounted = useMounted();
   const [hasSession, setHasSession] = useState(false);
 
@@ -37,26 +35,8 @@ export default function AuthHeaderNav() {
   }, []);
 
   const handleSignOut = async () => {
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-    } catch (err) {
-      console.error('Sign out error:', err);
-    }
-    useHabitsStore.setState({
-      habits: [],
-      completions: [],
-      allCompletions: [],
-      monthlyGoal: null,
-      isLoading: true,
-    });
-    usePlannerStore.setState({
-      tasksByDate: {},
-      entriesByDate: {},
-      isLoading: true,
-    });
     setHasSession(false);
-    router.push('/login');
+    await signOut();
   };
 
   const displayLang = mounted ? language : 'ru';

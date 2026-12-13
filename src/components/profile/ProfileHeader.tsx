@@ -6,6 +6,7 @@ import type { Profile } from '@/lib/types';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
 import { formatDays } from '@/lib/utils/plural';
+import { formatLongDate } from '@/lib/utils/dateLabels';
 import HudPanel from '@/components/ui/HudPanel';
 import Tag from '@/components/ui/Tag';
 import SegmentedBar from '@/components/ui/SegmentedBar';
@@ -41,22 +42,8 @@ export default function ProfileHeader({
   }, [profile.display_name, email]);
 
   const formattedDate = useMemo(() => {
-    if (!profile.created_at) return '';
-    try {
-      const d = new Date(profile.created_at);
-      const locales: Record<string, string> = {
-        ru: 'ru-RU',
-        en: 'en-US',
-        uz: 'uz-UZ',
-      };
-      return d.toLocaleDateString(locales[language] || 'en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      });
-    } catch {
-      return profile.created_at.slice(0, 10);
-    }
+    const created = new Date(profile.created_at ?? '');
+    return Number.isNaN(created.getTime()) ? '' : formatLongDate(created, language);
   }, [profile.created_at, language]);
 
   const tier =

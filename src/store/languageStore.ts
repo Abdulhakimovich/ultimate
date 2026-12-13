@@ -7,6 +7,8 @@ interface LanguageState {
   setLanguage: (lang: Language) => void;
 }
 
+export const PENDING_LANGUAGE_KEY = 'ult_language_pending';
+
 // Always start with 'ru' so SSR and first client render match.
 // ThemeProvider / TopNav hydrates the real value from localStorage / profile via useEffect.
 export const useLanguageStore = create<LanguageState>((set) => ({
@@ -17,9 +19,16 @@ export const useLanguageStore = create<LanguageState>((set) => ({
       document.documentElement.lang = lang;
     }
     set({ language: lang });
-    updateProfile({ language: lang }).catch(() => {
-      // Ignore if offline or not signed in
-    });
+    // A choice made before signing in is remembered, then saved to the account
+    // by ThemeProvider instead of being overwritten by the account's old value.
+    updateProfile({ language: lang })
+      .then((saved) => {
+        if (saved) localStorage.removeItem(PENDING_LANGUAGE_KEY);
+        else localStorage.setItem(PENDING_LANGUAGE_KEY, lang);
+      })
+      .catch(() => {
+        // Ignore if offline
+      });
   },
 }));
 

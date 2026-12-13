@@ -23,6 +23,8 @@ import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { MIN_PASSWORD_LENGTH } from '@/lib/constants';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
+import { safeNextPath } from '@/lib/safeNext';
+import { authErrorMessage } from '@/lib/errors';
 import { useMounted } from '@/hooks/useMounted';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
@@ -35,22 +37,14 @@ interface RegisterFormData {
   confirmPassword: string;
 }
 
-function sanitizeNextTarget(raw: string | null): string {
-  if (!raw) return '/planner';
-  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
-    return raw;
-  }
-  return '/planner';
-}
-
 function getNextFromWindow(): string {
   if (typeof window === 'undefined') return '/planner';
-  return sanitizeNextTarget(new URLSearchParams(window.location.search).get('next'));
+  return safeNextPath(new URLSearchParams(window.location.search).get('next'));
 }
 
 function LoginSwitchLink({ prefix, label }: { prefix: string; label: string }) {
   const searchParams = useSearchParams();
-  const nextTarget = sanitizeNextTarget(searchParams.get('next'));
+  const nextTarget = safeNextPath(searchParams.get('next'));
   return (
     <>
       <span>{prefix} </span>
@@ -99,7 +93,7 @@ function RegisterForm() {
             displayLang === 'ru'
               ? 'Некорректный email адрес'
               : displayLang === 'uz'
-                ? "Email manzili noto'g'ri"
+                ? "Email manzili noto‘g‘ri"
                 : 'Invalid email address',
           ),
           password: z.string().min(MIN_PASSWORD_LENGTH, tr.profile.passwordMinLength),
@@ -148,7 +142,7 @@ function RegisterForm() {
       });
 
       if (error) {
-        setAuthError(error.message || 'Registration error');
+        setAuthError(authErrorMessage(error, displayLang));
         setIsLoading(false);
       } else if (authData.user && !authData.session) {
         setRegisteredEmail(data.email);
@@ -158,8 +152,7 @@ function RegisterForm() {
         router.push(nextTarget);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unexpected error';
-      setAuthError(message);
+      setAuthError(authErrorMessage(err, displayLang));
       setIsLoading(false);
     }
   };
@@ -178,12 +171,11 @@ function RegisterForm() {
         },
       });
       if (error) {
-        setAuthError(error.message);
+        setAuthError(authErrorMessage(error, displayLang));
         setIsLoading(false);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Google sign-in error';
-      setAuthError(message);
+      setAuthError(authErrorMessage(err, displayLang));
       setIsLoading(false);
     }
   };
@@ -210,7 +202,7 @@ function RegisterForm() {
             {displayLang === 'ru'
               ? `Мы отправили ссылку для подтверждения на адрес ${registeredEmail}. Перейдите по ссылке для завершения регистрации.`
               : displayLang === 'uz'
-                ? `Biz ${registeredEmail} manziliga tasdiqlash havolasini yubordik. Ro'yxatdan o'tishni yakunlash uchun unga o'ting.`
+                ? `Biz ${registeredEmail} manziliga tasdiqlash havolasini yubordik. Ro‘yxatdan o‘tishni yakunlash uchun unga o‘ting.`
                 : `We sent a confirmation link to ${registeredEmail}. Check your inbox and open the link to continue.`}
           </p>
         </div>
@@ -254,7 +246,7 @@ function RegisterForm() {
             {displayLang === 'en' &&
               'Cloud sync is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.'}
             {displayLang === 'uz' &&
-              "Bulut sinxronizatsiyasi sozlanmagan. .env.local fayliga ulanish kalitlarini qo'shing."}
+              "Bulut sinxronizatsiyasi sozlanmagan. .env.local fayliga ulanish kalitlarini qo‘shing."}
           </span>
         </div>
       )}
