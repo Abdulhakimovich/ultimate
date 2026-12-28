@@ -122,19 +122,23 @@ export function computeStreaks(completions: HabitCompletion[]): { currentStreak:
 }
 
 /**
- * Calculates this month's completion rate across active habits:
- * (completions in current month / (habitCount * daysInCurrentMonth)) * 100
+ * This month's completion rate across active habits, over the days elapsed so
+ * far (the same rule as the Analytics page):
+ * completions / (habitCount * today's day of month) * 100
  */
-export function computeThisMonthRate(completions: HabitCompletion[], activeHabitCount: number): number {
-  if (activeHabitCount <= 0) return 0;
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const totalPossible = activeHabitCount * daysInMonth;
+export function computeThisMonthRate(completions: HabitCompletion[], activeHabits: Habit[]): number {
+  if (activeHabits.length === 0) return 0;
+  const activeIds = new Set(activeHabits.map((h) => h.id));
+  const today = toDateString(new Date());
+  const monthPrefix = today.slice(0, 7);
+  const elapsedDays = Number(today.slice(8, 10));
 
-  const monthPrefix = `${year}-${String(month).padStart(2, '0')}`;
-  const monthCompletions = completions.filter((c) => c.completed_date.startsWith(monthPrefix)).length;
+  const done = completions.filter(
+    (c) =>
+      activeIds.has(c.habit_id) &&
+      c.completed_date.startsWith(monthPrefix) &&
+      c.completed_date <= today,
+  ).length;
 
-  return totalPossible > 0 ? Math.round((monthCompletions / totalPossible) * 100) : 0;
+  return Math.min(100, Math.round((done / (activeHabits.length * elapsedDays)) * 100));
 }

@@ -275,6 +275,7 @@ export default function WeeklySummaryHeader() {
                             <div key={di} className="flex justify-center">
                               <Checkbox
                                 checked={checked}
+                                disabled={toDateString(weekDays[di]) > toDateString(new Date())}
                                 onChange={() =>
                                   toggleCompletion(
                                     habit.id,

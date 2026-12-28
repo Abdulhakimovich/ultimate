@@ -9,7 +9,8 @@ import { t } from '@/lib/i18n';
 import { toDateString } from '@/lib/utils/dates';
 import { isHabitCompletedOnDate } from '@/lib/utils/calculations';
 import { getHabitDisplayName } from '@/lib/utils/habitDisplay';
-import { formatDays } from '@/lib/utils/plural';
+import { formatDays, streakLabel } from '@/lib/utils/plural';
+import { formatEyebrowDate } from '@/lib/utils/dateLabels';
 import { triggerFeedback } from '@/lib/feedback';
 import HudPanel from '@/components/ui/HudPanel';
 import Ring from '@/components/ui/Ring';
@@ -71,13 +72,15 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
   const isAllDone = totalHabits > 0 && remainingToday.length === 0;
   const todayPct = totalHabits > 0 ? Math.round((doneToday / totalHabits) * 100) : 0;
 
+  // A habit created today cannot have been missed yesterday
   const missedYesterday = useMemo(() => {
-    if (totalHabits === 0) return false;
-    const completedYesterday = habits.filter((h) =>
-      isHabitCompletedOnDate(historyCompletions, h.id, yesterdayStr),
+    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    return habits.some(
+      (h) =>
+        new Date(h.created_at) < startOfToday &&
+        !isHabitCompletedOnDate(historyCompletions, h.id, yesterdayStr),
     );
-    return completedYesterday.length < totalHabits;
-  }, [habits, historyCompletions, yesterdayStr, totalHabits]);
+  }, [habits, historyCompletions, yesterdayStr, today]);
 
   const calculateStreak = useCallback(
     (habitId: string) => {
@@ -151,17 +154,7 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
     return firstName ? `${g}, ${firstName}.` : `${g}.`;
   }, [today, tr, profile?.display_name]);
 
-  const dateHeader = useMemo(() => {
-    const locale = language === 'ru' ? 'ru-RU' : language === 'uz' ? 'uz-UZ' : 'en-US';
-    const dayName = today.toLocaleDateString(locale, { weekday: 'long' }).toUpperCase();
-    const dayNum = today.getDate();
-    const monthName = today
-      .toLocaleDateString(locale, { month: 'short' })
-      .replace('.', '')
-      .toUpperCase();
-    const yearNum = today.getFullYear();
-    return `${dayName} · ${dayNum} ${monthName} ${yearNum}`;
-  }, [today, language]);
+  const dateHeader = useMemo(() => formatEyebrowDate(today, language), [today, language]);
 
   const handleQuickCheck = (habitId: string) => {
     if (remainingToday.length === 1) {
@@ -311,7 +304,7 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
                   {heroStreak}
                 </span>
                 <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-[var(--text-2)]">
-                  {tr.tracker.dayStreakLabel}
+                  {streakLabel(heroStreak, language, tr.tracker.dayStreakLabel)}
                 </span>
               </div>
             </div>
@@ -321,7 +314,9 @@ export default function TodayHero({ onCheckHabit }: TodayHeroProps) {
                 <Tag variant="electric">{milestone.tier}</Tag>
                 <span className="text-xs text-[var(--text-2)]">
                   {milestone.daysTo > 0
-                    ? `${formatDays(milestone.daysTo, language)} ${tr.tracker.daysToMilestone} ${milestone.target}`
+                    ? tr.tracker.daysToMilestone
+                        .replace('{left}', formatDays(milestone.daysTo, language))
+                        .replace('{target}', String(milestone.target))
                     : tr.tracker.milestoneReached}
                 </span>
               </div>

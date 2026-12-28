@@ -5,6 +5,7 @@ import { Database, Download, Loader2 } from 'lucide-react';
 import { useLanguageStore } from '@/store/languageStore';
 import { useToastStore } from '@/stores/toastStore';
 import { t } from '@/lib/i18n';
+import { toDateString } from '@/lib/utils/dates';
 import { getProfile } from '@/lib/data/profile';
 import { getAllHabits } from '@/lib/data/habits';
 import { getAllCompletions } from '@/lib/data/completions';
@@ -52,7 +53,7 @@ export default function DataSection() {
       const blob = new Blob([jsonStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
 
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = toDateString(new Date());
       const link = document.createElement('a');
       link.href = url;
       link.download = `ultimate-export-${todayStr}.json`;

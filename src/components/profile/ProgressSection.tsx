@@ -68,7 +68,7 @@ export default function ProgressSection({ stats, loading }: Props) {
         <Tag variant="muted">
           <Target size={12} className="text-[var(--electric-text)]" />
           <span>
-            {stats.activeHabits} {tr.profile.activeHabits.toLowerCase()}
+            {tr.profile.activeHabits}: {stats.activeHabits}
           </span>
         </Tag>
       </div>

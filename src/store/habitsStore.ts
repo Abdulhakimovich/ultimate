@@ -9,9 +9,46 @@ import { DEFAULT_HABIT_TEMPLATES } from '@/lib/defaultHabits';
 import { getLegacyDataSummary, toDeterministicUUID } from '@/lib/legacy-import';
 import { useLanguageStore } from '@/store/languageStore';
 import { useToastStore } from '@/stores/toastStore';
+import { DATA_ERRORS, errorText } from '@/lib/errors';
+import { enqueue } from '@/lib/writeQueue';
 
 const DEFAULTS_SEEDED_PREFIX = 'ult_defaults_seeded:';
 let loadHabitsInFlight: Promise<void> | null = null;
+
+// Only the newest request may write to the store (quick month switching).
+let completionsRequest = 0;
+let goalRequest = 0;
+
+interface CompletionWrite {
+  habitId: string;
+  dateStr: string;
+  /** What the screen shows */
+  row: HabitCompletion | null;
+  /** What the server last accepted */
+  confirmed: HabitCompletion | null;
+  pending: number;
+  /** When this day last changed, to judge whether a fetch can have seen it */
+  stamp: number;
+}
+
+const completionWrites = new Map<string, CompletionWrite>();
+let writeStamp = 0;
+const goalWrites = new Map<string, { pending: number; confirmed: MonthlyGoal | null }>();
+
+/** Puts one day of one habit into the wanted state, leaving all other rows alone. */
+function withCompletion(
+  list: HabitCompletion[],
+  habitId: string,
+  dateStr: string,
+  row: HabitCompletion | null
+): HabitCompletion[] {
+  const rest = list.filter((c) => !(c.habit_id === habitId && c.completed_date === dateStr));
+  return row ? [...rest, row] : rest;
+}
+
+function monthPrefix(year: number, month: number): string {
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
 
 async function seedDefaultHabitsIfEligible(): Promise<Habit[]> {
   try {
@@ -97,9 +134,13 @@ async function seedDefaultHabitsIfEligible(): Promise<Habit[]> {
   }
 }
 
-function handleError(error: unknown, fallbackMessage: string) {
-  const message = error instanceof Error ? error.message : fallbackMessage;
-  useToastStore.getState().addToast({ message, variant: 'error' });
+function handleError(error: unknown, kind: keyof typeof DATA_ERRORS) {
+  console.error(error);
+  const message = errorText(error);
+  useToastStore.getState().addToast({
+    message: DATA_ERRORS[kind][useLanguageStore.getState().language],
+    variant: 'error',
+  });
   const isAuthError =
     message.includes('JWT') ||
     message.includes('expired') ||
@@ -159,7 +200,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
         }
         set({ habits, isLoading: false });
       } catch (err) {
-        handleError(err, 'Failed to load habits');
+        handleError(err, 'load');
         set({ isLoading: false });
       } finally {
         loadHabitsInFlight = null;
@@ -169,23 +210,38 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   },
 
   loadCompletions: async (year: number, month: number) => {
+    const request = ++completionsRequest;
+    const since = writeStamp;
     try {
-      const [completions, allCompletions] = await Promise.all([
-        dataCompletions.getCompletions(year, month),
-        dataCompletions.getAllCompletions(),
-      ]);
-      set({ completions, allCompletions });
+      let allCompletions = await dataCompletions.getAllCompletions();
+      if (request !== completionsRequest) return;
+      // Keep check-ins made while the fetch was on its way
+      for (const w of completionWrites.values()) {
+        if (w.pending > 0 || w.stamp > since) {
+          allCompletions = withCompletion(allCompletions, w.habitId, w.dateStr, w.row);
+        }
+      }
+      const prefix = monthPrefix(year, month);
+      set({
+        allCompletions,
+        completions: allCompletions.filter((c) => c.completed_date.startsWith(prefix)),
+      });
     } catch (err) {
-      handleError(err, 'Failed to load completions');
+      handleError(err, 'load');
     }
   },
 
   loadMonthlyGoal: async (year: number, month: number) => {
+    const request = ++goalRequest;
+    const current = get().monthlyGoal;
+    if (current && (current.year !== year || current.month !== month)) {
+      set({ monthlyGoal: null });
+    }
     try {
       const goal = await dataGoals.getMonthlyGoal(year, month);
-      set({ monthlyGoal: goal });
+      if (request === goalRequest) set({ monthlyGoal: goal });
     } catch (err) {
-      handleError(err, 'Failed to load monthly goal');
+      handleError(err, 'load');
     }
   },
 
@@ -202,7 +258,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     set({ habits: [...previousHabits, habit] });
 
     dataHabits.createHabit(habit).catch((err) => {
-      handleError(err, 'Failed to save habit');
+      handleError(err, 'save');
       set({ habits: previousHabits });
     });
 
@@ -216,7 +272,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     });
 
     dataHabits.updateHabit(id, data).catch((err) => {
-      handleError(err, 'Failed to update habit');
+      handleError(err, 'save');
       set({ habits: previousHabits });
     });
   },
@@ -241,7 +297,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     });
 
     dataHabits.deleteHabit(id).catch((err) => {
-      handleError(err, 'Failed to delete habit');
+      handleError(err, 'save');
       set({
         habits: previousHabits,
         completions: previousCompletions,
@@ -257,7 +313,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     });
 
     dataHabits.archiveHabit(id).catch((err) => {
-      handleError(err, 'Failed to archive habit');
+      handleError(err, 'save');
       set({ habits: previousHabits });
     });
   },
@@ -275,7 +331,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     set({ habits: reordered });
 
     dataHabits.reorderHabits(orderedIds).catch((err) => {
-      handleError(err, 'Failed to reorder habits');
+      handleError(err, 'save');
       set({ habits: previousHabits });
     });
   },
@@ -283,8 +339,6 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   toggleCompletion: (habitId, dateStr) => {
     const previousCompletions = get().completions;
     const previousAllCompletions = get().allCompletions;
-    const currentMonth = get().currentMonth;
-    const currentMonthPrefix = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}`;
     const checkSource =
       previousAllCompletions.length > 0 ? previousAllCompletions : previousCompletions;
     const isAlreadyDone = checkSource.some(
@@ -292,40 +346,60 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     );
     const isNowCompleted = !isAlreadyDone;
 
-    let nextCompletions: HabitCompletion[];
-    let nextAllCompletions: HabitCompletion[];
-
-    if (isNowCompleted) {
-      const newCompletion: HabitCompletion = {
-        id: crypto.randomUUID(),
-        user_id: '',
-        habit_id: habitId,
-        completed_date: dateStr,
-      };
-      nextCompletions = dateStr.startsWith(currentMonthPrefix)
-        ? [...previousCompletions, newCompletion]
-        : previousCompletions;
-      nextAllCompletions = [...previousAllCompletions, newCompletion];
-
-      dataCompletions.insertCompletion(newCompletion).catch((err) => {
-        handleError(err, 'Failed to record completion');
-        set({ completions: previousCompletions, allCompletions: previousAllCompletions });
+    const newRow: HabitCompletion | null = isNowCompleted
+      ? { id: crypto.randomUUID(), user_id: '', habit_id: habitId, completed_date: dateStr }
+      : null;
+    const previousRow =
+      checkSource.find((c) => c.habit_id === habitId && c.completed_date === dateStr) ?? null;
+    const apply = (row: HabitCompletion | null) =>
+      set((state) => {
+        const shown = state.currentMonth;
+        const inShownMonth = dateStr.startsWith(
+          monthPrefix(shown.getFullYear(), shown.getMonth() + 1)
+        );
+        return {
+          completions: inShownMonth
+            ? withCompletion(state.completions, habitId, dateStr, row)
+            : state.completions,
+          allCompletions: withCompletion(state.allCompletions, habitId, dateStr, row),
+        };
       });
-    } else {
-      nextCompletions = previousCompletions.filter(
-        (c) => !(c.habit_id === habitId && c.completed_date === dateStr)
-      );
-      nextAllCompletions = previousAllCompletions.filter(
-        (c) => !(c.habit_id === habitId && c.completed_date === dateStr)
-      );
 
-      dataCompletions.deleteCompletion(habitId, dateStr).catch((err) => {
-        handleError(err, 'Failed to remove completion');
-        set({ completions: previousCompletions, allCompletions: previousAllCompletions });
+    const key = `completion:${habitId}:${dateStr}`;
+    const write = completionWrites.get(key) ?? {
+      habitId,
+      dateStr,
+      row: previousRow,
+      confirmed: previousRow,
+      pending: 0,
+      stamp: 0,
+    };
+    if (write.pending === 0) write.confirmed = previousRow;
+    write.row = newRow;
+    write.pending += 1;
+    write.stamp = ++writeStamp;
+    completionWrites.set(key, write);
+    apply(newRow);
+
+    enqueue(key, () =>
+      newRow
+        ? dataCompletions.insertCompletion(newRow)
+        : dataCompletions.deleteCompletion(habitId, dateStr)
+    )
+      .then(() => {
+        write.confirmed = newRow;
+      })
+      .catch((err) => handleError(err, 'save'))
+      .finally(() => {
+        write.pending -= 1;
+        write.stamp = ++writeStamp;
+        // Once nothing is queued, the screen must match what the server accepted
+        if (write.pending === 0 && write.row !== write.confirmed) {
+          write.row = write.confirmed;
+          apply(write.confirmed);
+        }
       });
-    }
 
-    set({ completions: nextCompletions, allCompletions: nextAllCompletions });
     return isNowCompleted;
   },
 
@@ -344,8 +418,10 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     };
     set({ monthlyGoal: updatedGoal });
 
-    dataGoals.upsertMonthlyGoal(year, month, { goal_text: text }).catch((err) => {
-      handleError(err, 'Failed to update goal');
+    enqueue(`goal:${year}-${month}`, () =>
+      dataGoals.upsertMonthlyGoal(year, month, { goal_text: text })
+    ).catch((err) => {
+      handleError(err, 'save');
       set({ monthlyGoal: previousGoal });
     });
   },
@@ -354,22 +430,38 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     const { currentMonth, monthlyGoal } = get();
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth() + 1;
-    const previousGoal = monthlyGoal;
-    const targets = { ...(previousGoal?.habit_targets || {}), [habitId]: target };
-    const updatedGoal: MonthlyGoal = {
-      id: previousGoal?.id || crypto.randomUUID(),
-      user_id: previousGoal?.user_id || '',
-      year,
-      month,
-      goal_text: previousGoal?.goal_text || '',
-      habit_targets: targets,
+    const isShownMonth = () => {
+      const shown = get().currentMonth;
+      return shown.getFullYear() === year && shown.getMonth() + 1 === month;
     };
-    set({ monthlyGoal: updatedGoal });
+    const current = monthlyGoal?.year === year && monthlyGoal.month === month ? monthlyGoal : null;
 
-    dataGoals.upsertMonthlyGoal(year, month, { habit_targets: targets }).catch((err) => {
-      handleError(err, 'Failed to update target');
-      set({ monthlyGoal: previousGoal });
+    const key = `goal:${year}-${month}`;
+    const write = goalWrites.get(key) ?? { pending: 0, confirmed: current };
+    if (write.pending === 0) write.confirmed = current;
+    write.pending += 1;
+    goalWrites.set(key, write);
+
+    set({
+      monthlyGoal: {
+        id: current?.id ?? '',
+        user_id: current?.user_id ?? '',
+        year,
+        month,
+        goal_text: current?.goal_text ?? '',
+        habit_targets: { ...current?.habit_targets, [habitId]: target },
+      },
     });
+
+    enqueue(key, () => dataGoals.saveHabitTarget(year, month, habitId, target))
+      .then((saved) => {
+        write.confirmed = saved;
+      })
+      .catch((err) => handleError(err, 'save'))
+      .finally(() => {
+        write.pending -= 1;
+        if (write.pending === 0 && isShownMonth()) set({ monthlyGoal: write.confirmed });
+      });
   },
 
   setCurrentMonth: (date) => {

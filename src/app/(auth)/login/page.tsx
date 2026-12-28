@@ -11,27 +11,20 @@ import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
+import { safeNextPath } from '@/lib/safeNext';
+import { authErrorMessage } from '@/lib/errors';
 import { useMounted } from '@/hooks/useMounted';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
-import Checkbox from '@/components/ui/Checkbox';
 
 interface LoginFormData {
   email: string;
   password: string;
 }
 
-function sanitizeNextTarget(raw: string | null): string {
-  if (!raw) return '/planner';
-  if (raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\')) {
-    return raw;
-  }
-  return '/planner';
-}
-
 function getNextFromWindow(): string {
   if (typeof window === 'undefined') return '/planner';
-  return sanitizeNextTarget(new URLSearchParams(window.location.search).get('next'));
+  return safeNextPath(new URLSearchParams(window.location.search).get('next'));
 }
 
 function CallbackErrorBanner({
@@ -62,7 +55,7 @@ function CallbackErrorBanner({
 
 function RegisterSwitchLink({ prefix, label }: { prefix: string; label: string }) {
   const searchParams = useSearchParams();
-  const nextTarget = sanitizeNextTarget(searchParams.get('next'));
+  const nextTarget = safeNextPath(searchParams.get('next'));
   return (
     <>
       <span>{prefix} </span>
@@ -81,7 +74,6 @@ function LoginForm() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const mounted = useMounted();
 
@@ -96,7 +88,7 @@ function LoginForm() {
           displayLang === 'ru'
             ? 'Некорректный email адрес'
             : displayLang === 'uz'
-              ? "Email manzili noto'g'ri"
+              ? "Email manzili noto‘g‘ri"
               : 'Invalid email address',
         ),
         password: z.string().min(1, tr.auth.passwordRequired),
@@ -128,14 +120,13 @@ function LoginForm() {
       });
 
       if (error) {
-        setAuthError(error.message || 'Authentication error');
+        setAuthError(authErrorMessage(error, displayLang));
         setIsLoading(false);
       } else {
         router.push(getNextFromWindow());
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unexpected error';
-      setAuthError(message);
+      setAuthError(authErrorMessage(err, displayLang));
       setIsLoading(false);
     }
   };
@@ -154,12 +145,11 @@ function LoginForm() {
         },
       });
       if (error) {
-        setAuthError(error.message);
+        setAuthError(authErrorMessage(error, displayLang));
         setIsLoading(false);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Google sign-in error';
-      setAuthError(message);
+      setAuthError(authErrorMessage(err, displayLang));
       setIsLoading(false);
     }
   };
@@ -188,7 +178,7 @@ function LoginForm() {
             {displayLang === 'en' &&
               'Cloud sync is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.'}
             {displayLang === 'uz' &&
-              "Bulut sinxronizatsiyasi sozlanmagan. .env.local fayliga ulanish kalitlarini qo'shing."}
+              "Bulut sinxronizatsiyasi sozlanmagan. .env.local fayliga ulanish kalitlarini qo‘shing."}
           </span>
         </div>
       )}
@@ -290,23 +280,6 @@ function LoginForm() {
               </button>
             }
           />
-
-          <div className="flex items-center justify-between pt-0.5">
-            <div className="inline-flex min-h-[36px] items-center gap-3 select-none text-xs text-[var(--text-2)]">
-              <Checkbox
-                checked={rememberMe}
-                onChange={() => setRememberMe((prev) => !prev)}
-                size="sm"
-                ariaLabel={tr.auth.rememberMe}
-              />
-              <span
-                onClick={() => setRememberMe((prev) => !prev)}
-                className="cursor-pointer"
-              >
-                {tr.auth.rememberMe}
-              </span>
-            </div>
-          </div>
 
           <Button
             type="submit"

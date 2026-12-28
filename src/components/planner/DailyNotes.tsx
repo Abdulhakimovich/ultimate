@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { usePlannerStore } from '@/store/plannerStore';
 
 interface DailyNotesProps {
@@ -28,25 +28,39 @@ export default function DailyNotes({
   const [localValues, setLocalValues] = useState<string[]>(() =>
     normalizeFour(values),
   );
+  const [focused, setFocused] = useState(false);
   const updateEntry = usePlannerStore((s) => s.updateEntry);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<string[] | null>(null);
 
-  const handleChange = useCallback(
-    (index: number, value: string) => {
-      setLocalValues((prev) => {
-        const next = [...prev];
-        next[index] = value;
+  // The mobile and desktop layouts each mount a copy of this section, so take
+  // over newer stored text whenever the user is not typing in this one.
+  const storedKey = JSON.stringify(normalizeFour(values));
+  const [seenKey, setSeenKey] = useState(storedKey);
+  if (!focused && seenKey !== storedKey) {
+    setSeenKey(storedKey);
+    setLocalValues(normalizeFour(values));
+  }
 
-        if (debounceRef.current) clearTimeout(debounceRef.current);
-        debounceRef.current = setTimeout(() => {
-          updateEntry(dateStr, field, next);
-        }, 450);
+  const flush = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const pending = pendingRef.current;
+    if (!pending) return;
+    pendingRef.current = null;
+    updateEntry(dateStr, field, pending);
+  }, [dateStr, field, updateEntry]);
 
-        return next;
-      });
-    },
-    [dateStr, field, updateEntry],
-  );
+  // Save what is still waiting if the section closes or the week changes
+  useEffect(() => flush, [flush]);
+
+  const handleChange = (index: number, value: string) => {
+    const next = [...localValues];
+    next[index] = value;
+    setLocalValues(next);
+    pendingRef.current = next;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(flush, 450);
+  };
 
   return (
     <div className="space-y-1.5">
@@ -63,6 +77,11 @@ export default function DailyNotes({
               type="text"
               value={val}
               onChange={(e) => handleChange(i, e.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => {
+                setFocused(false);
+                flush();
+              }}
               placeholder="..."
               className="flex-1 min-w-0 text-xs bg-transparent border-b border-[var(--line)] focus:border-[var(--electric)] text-[var(--text)] outline-none py-1 placeholder:text-[var(--muted)] transition-colors"
               aria-label={`${title} (${i + 1})`}

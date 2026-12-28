@@ -279,7 +279,7 @@ export default function UltimateMonthlyTracker() {
   };
 
   const handleSaveHabit = useCallback(
-    (data: { name: string; icon: string; color: string; target: number }) => {
+    (data: { name: string; icon: string; color: string; target?: number }) => {
       const { target, ...fields } = data;
       if (editingHabit) {
         updateHabit(editingHabit.id, fields);

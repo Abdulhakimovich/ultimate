@@ -38,3 +38,8 @@ export function getDaysUnit(count: number, language: Language, uppercase = false
 export function formatDays(count: number, language: Language, uppercase = false): string {
   return `${count} ${getDaysUnit(count, language, uppercase)}`;
 }
+
+/** Caption under a big streak number. Russian needs the noun to agree with it. */
+export function streakLabel(count: number, language: Language, fallback: string): string {
+  return language === 'ru' ? `${getDaysUnit(count, language, true)} ПОДРЯД` : fallback;
+}

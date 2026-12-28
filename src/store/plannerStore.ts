@@ -4,10 +4,20 @@ import * as dataTasks from '@/lib/data/tasks';
 import * as dataEntries from '@/lib/data/entries';
 import { toDateString, getWeekDays, addWeeks, subWeeks } from '@/lib/utils/dates';
 import { useToastStore } from '@/stores/toastStore';
+import { useLanguageStore } from '@/store/languageStore';
+import { DATA_ERRORS, errorText } from '@/lib/errors';
+import { enqueue } from '@/lib/writeQueue';
 
-function handleError(error: unknown, fallbackMessage: string) {
-  const message = error instanceof Error ? error.message : fallbackMessage;
-  useToastStore.getState().addToast({ message, variant: 'error' });
+// Only the newest week request may write to the store (quick week switching).
+let weekRequest = 0;
+
+function handleError(error: unknown, kind: keyof typeof DATA_ERRORS) {
+  console.error(error);
+  const message = errorText(error);
+  useToastStore.getState().addToast({
+    message: DATA_ERRORS[kind][useLanguageStore.getState().language],
+    variant: 'error',
+  });
   const isAuthError =
     message.includes('JWT') ||
     message.includes('expired') ||
@@ -55,6 +65,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
   isLoading: true,
 
   loadWeekData: async () => {
+    const request = ++weekRequest;
     try {
       set({ isLoading: true });
       const { currentWeekStart } = get();
@@ -62,10 +73,11 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       const startStr = toDateString(days[0]);
       const endStr = toDateString(days[6]);
 
-      const tasksPromise = dataTasks.getTasksForDateRange(startStr, endStr);
-      const entriesPromises = days.map((d) => dataEntries.getDailyEntry(toDateString(d)));
-
-      const [tasks, ...entries] = await Promise.all([tasksPromise, ...entriesPromises]);
+      const [tasks, entries] = await Promise.all([
+        dataTasks.getTasksForDateRange(startStr, endStr),
+        dataEntries.getEntriesForRange(startStr, endStr),
+      ]);
+      if (request !== weekRequest) return;
 
       const tasksByDate: Record<string, Task[]> = {};
       const entriesByDate: Record<string, DailyEntry> = {};
@@ -76,7 +88,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
           .filter((t) => t.day_date === dateStr)
           .sort((a, b) => a.sort_order - b.sort_order);
 
-        const entry = entries[i];
+        const entry = entries.find((e) => e.day_date === dateStr);
         if (entry) {
           entriesByDate[dateStr] = entry;
         }
@@ -84,7 +96,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
 
       set({ weekDays: days, tasksByDate, entriesByDate, isLoading: false });
     } catch (err) {
-      handleError(err, 'Failed to load planner data');
+      if (request !== weekRequest) return;
+      handleError(err, 'load');
       set({ isLoading: false });
     }
   },
@@ -129,8 +142,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       },
     }));
 
-    dataTasks.createTask(task).catch((err) => {
-      handleError(err, 'Failed to save task');
+    enqueue(`task:${task.id}`, () => dataTasks.createTask(task)).catch((err) => {
+      handleError(err, 'save');
       set((state) => ({
         tasksByDate: {
           ...state.tasksByDate,
@@ -154,8 +167,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       return { tasksByDate: newTasksByDate };
     });
 
-    dataTasks.updateTask(id, data).catch((err) => {
-      handleError(err, 'Failed to update task');
+    enqueue(`task:${id}`, () => dataTasks.updateTask(id, data)).catch((err) => {
+      handleError(err, 'save');
       set({ tasksByDate: previousState });
     });
   },
@@ -169,8 +182,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       },
     }));
 
-    dataTasks.deleteTask(id).catch((err) => {
-      handleError(err, 'Failed to delete task');
+    enqueue(`task:${id}`, () => dataTasks.deleteTask(id)).catch((err) => {
+      handleError(err, 'save');
       set((state) => ({
         tasksByDate: {
           ...state.tasksByDate,
@@ -197,8 +210,8 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       },
     }));
 
-    dataTasks.updateTask(id, { completed: newCompleted }).catch((err) => {
-      handleError(err, 'Failed to update task');
+    enqueue(`task:${id}`, () => dataTasks.updateTask(id, { completed: newCompleted })).catch((err) => {
+      handleError(err, 'save');
       set((state) => ({
         tasksByDate: {
           ...state.tasksByDate,
@@ -222,7 +235,7 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
     }));
 
     dataTasks.reorderTasks(dateStr, orderedIds).catch((err) => {
-      handleError(err, 'Failed to reorder tasks');
+      handleError(err, 'save');
       set((state) => ({
         tasksByDate: {
           ...state.tasksByDate,
@@ -254,14 +267,11 @@ export const usePlannerStore = create<PlannerState>((set, get) => ({
       },
     }));
 
-    dataEntries.upsertDailyEntry(dateStr, { [field]: values }).catch((err) => {
-      handleError(err, 'Failed to save daily entry');
-      set((state) => ({
-        entriesByDate: {
-          ...state.entriesByDate,
-          [dateStr]: previousEntry,
-        },
-      }));
+    enqueue(`entry:${dateStr}:${field}`, () =>
+      dataEntries.upsertDailyEntry(dateStr, { [field]: values })
+    ).catch((err) => {
+      // Keep what was typed on screen: rolling it back would throw the text away
+      handleError(err, 'save');
     });
   },
 }));

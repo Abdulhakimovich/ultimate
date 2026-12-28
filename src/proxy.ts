@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { isSupabaseConfigured, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase/config';
+import { safeNextPath } from '@/lib/safeNext';
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
@@ -13,11 +14,7 @@ export async function proxy(request: NextRequest) {
 
   const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/register');
   const isAuthCallback = pathname.startsWith('/auth/callback');
-  const rawNext = `${pathname}${search}`;
-  const safeNext =
-    rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/\\')
-      ? rawNext
-      : '/planner';
+  const safeNext = safeNextPath(`${pathname}${search}`);
 
   // Allow auth callback through unconditionally
   if (isAuthCallback) {
@@ -60,13 +57,20 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // A redirect must carry any session cookies that getUser() just refreshed
+  const redirectWithSession = (url: URL) => {
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  };
+
   // If user is logged in
   if (user) {
     if (isAuthRoute) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = '/planner';
       redirectUrl.search = '';
-      return NextResponse.redirect(redirectUrl);
+      return redirectWithSession(redirectUrl);
     }
     return response;
   }
@@ -78,7 +82,7 @@ export async function proxy(request: NextRequest) {
     if (pathname !== '/' && safeNext !== '/planner') {
       redirectUrl.searchParams.set('next', safeNext);
     }
-    return NextResponse.redirect(redirectUrl);
+    return redirectWithSession(redirectUrl);
   }
 
   return response;

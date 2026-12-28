@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client';
 import { updateProfile } from '@/lib/data/profile';
 import type { Habit, HabitCompletion, MonthlyGoal, Task, DailyEntry } from '@/lib/types';
+import { UNIFIED_HABIT_COLOR } from '@/lib/constants';
 
 const LEGACY_STORAGE_KEYS = {
   habits: 'ht_habits',
@@ -14,7 +15,8 @@ function getStoredArray<T>(key: string): T[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
     return [];
   }
@@ -73,6 +75,18 @@ function chunkArray<T>(items: T[], size = 500): T[][] {
   return chunks;
 }
 
+/** Keeps a backup, but stops another account on this browser being offered the data. */
+function retireLegacyStorage() {
+  for (const key of Object.values(LEGACY_STORAGE_KEYS)) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) continue;
+      localStorage.setItem(`${key}_imported`, raw);
+      localStorage.removeItem(key);
+    } catch {}
+  }
+}
+
 export async function importLegacyData(): Promise<void> {
   const supabase = createClient();
   const {
@@ -105,7 +119,7 @@ export async function importLegacyData(): Promise<void> {
         user_id: userId,
         name: h.name,
         icon: h.icon || '🎯',
-        color: h.color || '#00D4FF',
+        color: h.color || UNIFIED_HABIT_COLOR,
         archived: Boolean(h.archived),
         sort_order: h.sort_order ?? i,
       };
@@ -237,6 +251,7 @@ export async function importLegacyData(): Promise<void> {
 
   // Mark local import as done in profiles ONLY after everything succeeded
   await updateProfile({ local_import_done_at: new Date().toISOString() });
+  retireLegacyStorage();
 }
 
 export async function skipLegacyImport(): Promise<void> {

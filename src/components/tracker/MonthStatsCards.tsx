@@ -106,7 +106,9 @@ export default function MonthStatsCards() {
         label={tr.tracker.monthProgress}
         value={monthPct}
         unit="%"
-        caption={`${totalCompleted} ${tr.tracker.of} ${plannedCheckins} ${tr.tracker.plannedCheckins}`}
+        caption={tr.tracker.plannedCheckins
+          .replace('{done}', String(totalCompleted))
+          .replace('{planned}', String(plannedCheckins))}
         icon={<TrendingUp size={16} />}
         highlight
       />

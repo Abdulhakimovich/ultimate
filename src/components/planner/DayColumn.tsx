@@ -5,6 +5,7 @@ import { Plus, ChevronDown, BookOpen } from 'lucide-react';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useLanguageStore } from '@/store/languageStore';
 import { t } from '@/lib/i18n';
+import type { Task } from '@/lib/types';
 import { isToday, formatDotDate, toDateString } from '@/lib/utils/dates';
 import { calculateTaskStats } from '@/lib/utils/calculations';
 import { triggerFeedback } from '@/lib/feedback';
@@ -13,6 +14,8 @@ import Ring from '@/components/ui/Ring';
 import Tag from '@/components/ui/Tag';
 import TaskRow from './TaskRow';
 import DailyNotes from './DailyNotes';
+
+const NO_TASKS: Task[] = [];
 
 interface DayColumnProps {
   date: Date;
@@ -28,7 +31,7 @@ interface DayColumnProps {
  */
 export default function DayColumn({ date, dayIndex }: DayColumnProps) {
   const dateStr = toDateString(date);
-  const tasks = usePlannerStore((s) => s.tasksByDate[dateStr] || []);
+  const tasks = usePlannerStore((s) => s.tasksByDate[dateStr] ?? NO_TASKS);
   const entry = usePlannerStore((s) => s.entriesByDate[dateStr]);
   const addTask = usePlannerStore((s) => s.addTask);
   const toggleTask = usePlannerStore((s) => s.toggleTask);
@@ -185,7 +188,7 @@ export default function DayColumn({ date, dayIndex }: DayColumnProps) {
         <div className="flex items-center justify-between text-xs pt-2 border-t border-[var(--line)] text-[var(--text-2)] tabular-nums">
           <span>✓ {stats.completed}</span>
           <span>
-            {stats.total - stats.completed} {tr.planner.remaining}
+            {tr.planner.remaining}: {stats.total - stats.completed}
           </span>
         </div>
       </div>

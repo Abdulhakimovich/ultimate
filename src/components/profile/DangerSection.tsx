@@ -49,11 +49,8 @@ export default function DangerSection({ email }: Props) {
 
       if (rpcError) {
         console.error('delete_my_account RPC error:', rpcError);
-        setError(rpcError.message || tr.profile.deleteAccountError);
-        addToast({
-          message: rpcError.message || tr.profile.deleteAccountError,
-          variant: 'error',
-        });
+        setError(tr.profile.deleteAccountError);
+        addToast({ message: tr.profile.deleteAccountError, variant: 'error' });
         setDeleting(false);
         return;
       }
@@ -62,10 +59,9 @@ export default function DangerSection({ email }: Props) {
       setModalOpen(false);
       await signOut();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : tr.profile.deleteAccountError;
-      setError(msg);
-      addToast({ message: msg, variant: 'error' });
+      console.error('Account deletion failed:', err);
+      setError(tr.profile.deleteAccountError);
+      addToast({ message: tr.profile.deleteAccountError, variant: 'error' });
       setDeleting(false);
     }
   };

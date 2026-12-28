@@ -54,11 +54,10 @@ export default function ProfilePage() {
     } catch {}
   }, []);
 
+  // Once per visit: a failed load shows the retry panel instead of looping
   useEffect(() => {
-    if (!profile && !profileLoading) {
-      loadProfile();
-    }
-  }, [profile, profileLoading, loadProfile]);
+    if (!useProfileStore.getState().profile) loadProfile();
+  }, [loadProfile]);
 
   useEffect(() => {
     let isMounted = true;
@@ -85,7 +84,7 @@ export default function ProfilePage() {
   const stats: HabitStats = useMemo(() => {
     const active = localHabits.filter((h) => !h.archived);
     const streaks = computeStreaks(localCompletions);
-    const rate = computeThisMonthRate(localCompletions, active.length);
+    const rate = computeThisMonthRate(localCompletions, active);
     return {
       activeHabits: active.length,
       totalCompletions: localCompletions.length,
