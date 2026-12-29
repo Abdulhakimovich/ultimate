@@ -26,7 +26,7 @@ export async function proxy(request: NextRequest) {
     if (!isAuthRoute) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = '/login';
-      if (pathname !== '/' && safeNext !== '/planner') {
+      if (pathname !== '/' && safeNext !== '/tracker') {
         redirectUrl.searchParams.set('next', safeNext);
       }
       return NextResponse.redirect(redirectUrl);
@@ -68,7 +68,7 @@ export async function proxy(request: NextRequest) {
   if (user) {
     if (isAuthRoute) {
       const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = '/planner';
+      redirectUrl.pathname = '/tracker';
       redirectUrl.search = '';
       return redirectWithSession(redirectUrl);
     }
@@ -79,7 +79,7 @@ export async function proxy(request: NextRequest) {
   if (!isAuthRoute) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = '/login';
-    if (pathname !== '/' && safeNext !== '/planner') {
+    if (pathname !== '/' && safeNext !== '/tracker') {
       redirectUrl.searchParams.set('next', safeNext);
     }
     return redirectWithSession(redirectUrl);

@@ -5,7 +5,7 @@ const PROBE_ORIGIN = 'http://internal.invalid';
  * Parses it the way the browser will, so inputs such as "/\t/evil.com"
  * (tabs are stripped by URL parsing) cannot escape to another origin.
  */
-export function safeNextPath(raw: string | null | undefined, fallback = '/planner'): string {
+export function safeNextPath(raw: string | null | undefined, fallback = '/tracker'): string {
   if (!raw || !raw.startsWith('/')) return fallback;
   try {
     const url = new URL(raw, PROBE_ORIGIN);

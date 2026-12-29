@@ -38,7 +38,7 @@ interface RegisterFormData {
 }
 
 function getNextFromWindow(): string {
-  if (typeof window === 'undefined') return '/planner';
+  if (typeof window === 'undefined') return '/tracker';
   return safeNextPath(new URLSearchParams(window.location.search).get('next'));
 }
 
@@ -49,7 +49,7 @@ function LoginSwitchLink({ prefix, label }: { prefix: string; label: string }) {
     <>
       <span>{prefix} </span>
       <Link
-        href={`/login${nextTarget !== '/planner' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
+        href={`/login${nextTarget !== '/tracker' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
         className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
       >
         {label}
@@ -209,7 +209,7 @@ function RegisterForm() {
 
         <div className="pt-2">
           <Link
-            href={`/login${nextTarget !== '/planner' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
+            href={`/login${nextTarget !== '/tracker' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
             className="inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 border border-[var(--line-strong)] bg-[var(--raised)] font-display text-xs font-bold uppercase tracking-[0.08em] text-[var(--electric-text)] hover:border-[var(--electric)] transition-colors"
           >
             {displayLang === 'ru'
