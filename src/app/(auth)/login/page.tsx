@@ -23,7 +23,7 @@ interface LoginFormData {
 }
 
 function getNextFromWindow(): string {
-  if (typeof window === 'undefined') return '/planner';
+  if (typeof window === 'undefined') return '/tracker';
   return safeNextPath(new URLSearchParams(window.location.search).get('next'));
 }
 
@@ -60,7 +60,7 @@ function RegisterSwitchLink({ prefix, label }: { prefix: string; label: string }
     <>
       <span>{prefix} </span>
       <Link
-        href={`/register${nextTarget !== '/planner' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
+        href={`/register${nextTarget !== '/tracker' ? `?next=${encodeURIComponent(nextTarget)}` : ''}`}
         className="font-display font-bold uppercase tracking-[0.06em] text-[var(--electric-text)] hover:underline ml-1"
       >
         {label}

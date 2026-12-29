@@ -2,7 +2,7 @@
   "name": "Ultimate — Habit Tracker",
   "short_name": "Ultimate",
   "description": "Next-level habit tracker, weekly planner, and progress analytics.",
-  "start_url": "/planner",
+  "start_url": "/tracker",
   "display": "standalone",
   "background_color": "#EDF2FA",
   "theme_color": "#0A5CFF",
